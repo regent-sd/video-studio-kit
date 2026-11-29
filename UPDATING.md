@@ -6,7 +6,7 @@
 
 ## The rules
 
-- **Their things stay theirs.** That means `studio.json`, `brands/` (all but the example brand), `rules/house-rules.md`, `cards/`, `classroom/`, `ideas/`, `parts/`, the Radar's watchlist and readings, saved looks, effects they made, and all their footage and videos. git ignores most of these, so an update never touches them.
+- **Their things stay theirs.** That means `studio.json`, `brands/` (all but the example brand), `rules/house-rules.md`, `cards/`, `classroom/`, `ideas/`, `parts/`, the Radar's watchlist and readings, saved looks, effects they made, their Claude settings (`.claude/settings.local.json`), and all their footage and videos. Most are kept out of git. An update can still land on one when it adds a file at the same path, so step 2 checks for that.
 - **Never throw a change away.**
   - Don't use `git reset --hard`, `git checkout -- <file>`, `git restore`, `git clean`, `git stash drop` or any `--force`.
   - Don't delete or overwrite a file to make an update go through.
@@ -21,13 +21,19 @@ From the kit folder:
 1. `git rev-parse --is-inside-work-tree`. If this isn't a git clone (they downloaded a zip), skip to **"Installed from a zip"** below.
 2. `git remote -v`. `origin` should be the kit's GitHub repo they cloned from (`…/video-studio-kit.git`), or the copy they were given. If there's no `origin`, ask where they got the kit before adding one.
 3. `git fetch origin`, then `git log --oneline HEAD..origin/main`. If that lists nothing, they're up to date. Say so, run `setup/doctor.py` (step 5) and stop.
+   Otherwise note the commit they're on (`git rev-parse --short HEAD`). Steps 4 and 5 compare against it, as `<old>`.
 4. Find their version with `cat VERSION`. No file means they're on a version from before 2026-11-29. The newest is `git show origin/main:VERSION`.
 5. In a few lines, tell them what the update brings (from **"What's new"** below, every version after theirs), and that their own files and changes stay.
 
 ## 2. Keep their own changes safe
 
 1. Run `git status --short`.
-2. **Untracked files** (`??`) are theirs. Normally git leaves them alone, but if the update adds a file at the same path, the update will refuse to run. Check with `git diff --name-only --diff-filter=A HEAD origin/main`. For any match, rename their file to `<name>.mine` and merge it back in step 3.
+2. **Their own files in the update's way.** Their files that git doesn't track are safe until the update adds a file at the same path. Then git refuses to run for an untracked file, and silently overwrites an ignored one. List every such file, untracked or ignored, including ones inside folders:
+   ```bash
+   comm -12 <(git diff --name-only --diff-filter=A HEAD...origin/main | sort) <(git ls-files --others | sort)
+   ```
+   - **`.claude/settings.json`** (their Claude permissions, say): the kit ships this file now. Move their settings into `.claude/settings.local.json`, Claude Code's per-Mac settings file, which git ignores. If that file already exists, merge the two. Then rename theirs to `.claude/settings.json.mine`. This way their settings and the kit's never clash again.
+   - **Any other file**: rename it to `<name>.mine`, tell them, and merge it back in step 3.
 3. **Changed kit files** (`M`) are edits they made to files the kit ships. Typical ones:
    - a rule added to `CLAUDE.md` or `STYLES.md`
    - a look in `guides/glossary-words.md`
@@ -35,7 +41,7 @@ From the kit folder:
    - a skill they tuned
 
    Show them the list (`git diff --stat`), then save the changes as a commit on this Mac:
-   - Check `git config user.name`. If it's empty, set a name for this folder only: `git config user.name "Studio owner"` and `git config user.email "owner@localhost"`. Tell them this name stays on this Mac and never goes anywhere.
+   - Check `git config user.name`. A name set for the whole Mac is fine. If it's empty, set a name for this folder only: `git config user.name "Studio owner"` and `git config user.email "owner@localhost"`. Tell them this name stays on this Mac and never goes anywhere.
    - `git add -u && git commit -m "My changes before updating"`
    - If a leak-check hook blocks the commit, that's because the changes name their own brand or people. Show them what it found. If this copy is only theirs (they don't share it from a repo others can see), `git commit --no-verify` is fine. If they do share it, ask them how to handle it before going on.
 
@@ -44,17 +50,23 @@ From the kit folder:
 1. Run `git merge --no-edit origin/main`, which is the same as `git pull --no-rebase origin main`. With no changes of their own, this is a plain fast-forward.
 2. **If files conflict, keep both sides.** Keep the update's new text and their own lines.
    - **Docs and lists** (`CLAUDE.md`, `STYLES.md`, the guides, `usage.py` recipes, a skill): put their lines back in the new text, in the same section.
+   - **Their words added to a kit line the update rewrote or dropped**: keep every word they added, next to the new text on the same topic. Tell them which kit words they'd built on have changed, so they can trim what no longer fits.
    - **Code**: take the update's version, then put their change back on top only where it still fits. If you're not sure, show them both and ask.
    - After each file: `git add <file>`. When all are done: `git commit --no-edit`.
    - Tell them in one line per file what was kept from each side.
 3. To back out before that last commit, `git merge --abort` puts everything back as it was after step 2.
 4. If you renamed any of their files to `<name>.mine` in step 2, merge each one into the new file by the same rule, keeping both sides, and check with them.
+   - If the merged file is one git tracks, commit it: `git commit -m "My files merged back after updating"`.
+   - Leave the `.mine` copy where it is. Tell them it can go to the Trash once they're happy.
 
 ## 4. After updating
 
-1. Update the Python packages: `.venv/bin/pip install -q -r requirements.txt`. This is quick when nothing new is needed.
+1. **Python packages.** Check `git diff <old> HEAD -- requirements.txt`. If it changed, say which packages are new, ask, then run `.venv/bin/pip install -r requirements.txt`. If it didn't change, skip this.
 2. Do the **"After updating"** steps of every version newer than theirs in **"What's new"** below, oldest first.
-3. If Video Review is running, stop it and open it again ("open the studio"). The new server won't reuse an older copy still running, but that copy keeps holding its port until it's stopped. If they have the Video Studio app, quit it and open it again.
+3. **Video Review.** Check whether their copy is running: `curl -s http://127.0.0.1:<review_port>/api/ping`, with `review_port` from `studio.json` (8765 if it isn't set).
+   - It answers with their content folder as `root`: stop it (the Terminal or preview running it), then open it again ("open the studio"). The new server won't reuse an older copy, but that copy keeps holding its port until it's stopped.
+   - It doesn't answer, or answers with another `root`: nothing to do. The other one belongs to some other copy.
+   - If they have the Video Studio app, quit it and open it again.
 
 ## 5. Check and hand over
 
@@ -62,8 +74,9 @@ From the kit folder:
 2. Tell them in a few lines:
    - what's new
    - what you merged of theirs
-   - the new things they can say (`guides/what-to-say.md`)
+   - the new things they can say, from `git diff <old> HEAD -- guides/what-to-say.md`
 3. If something was left undone (a step they said not now to, a conflict they want to think about), list it.
+4. git will now say their copy is "ahead of origin" and suggest pushing. Ignore that: their own commits stay on this Mac.
 
 ## Installed from a zip (no git)
 
@@ -119,8 +132,9 @@ Newest first. Do the "After updating" steps of every version newer than theirs, 
 1. **Move the content folder to the new layout. This step is needed.**
    - Until it's done, the Footage Log stops updating: `footage.py index` stops and says why, so it can't wipe the tracker.
    - `.venv/bin/python -I library/homes.py` shows where things are now.
-   - **Do they make videos for more than one brand that should be kept apart?** Most people don't, and then there's nothing to set. If they do, set up `homes` in `studio.json` first, as `.claude/skills/setup-studio/SKILL.md` step 3 explains.
-   - Make sure nothing is rendering, then run `.venv/bin/python -I library/move_to_homes.py plan`. It prints every move and moves nothing yet.
+   - **Look in `brands/` first.** With one brand of their own (or only the example), there's nothing to set.
+   - **With two or more brands, ask whether any should be kept apart** (a business and a personal channel, say). If so, set up `homes` in `studio.json` first, as `.claude/skills/setup-studio/SKILL.md` step 3 explains.
+   - Make sure nothing is rendering (`pgrep -fl 'ffmpeg|build_reel|reelkit|make_samples|engine.py'` prints nothing), then run `.venv/bin/python -I library/move_to_homes.py plan`. It prints every move and moves nothing yet.
    - Tell them how many clips and video folders would move, where to, and any notes it printed.
    - **Ask.** On their OK, run `apply`, then `verify`.
    - Nothing is deleted. `move_to_homes.py undo` puts everything back.

@@ -46,6 +46,9 @@ brands/*/fonts/
 .env.*
 !.env.example
 
+# Your house rules (setup makes rules/house-rules.md from the starter or blank set)
+rules/house-rules.md
+
 # Your own cards, classroom and ideas stay yours (the READMEs explain the formats)
 cards/*
 !cards/README.md

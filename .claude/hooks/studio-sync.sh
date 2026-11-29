@@ -15,7 +15,7 @@
 # files looks like render scratch, or when a file looks like it holds a key or token.
 #
 # What goes to the private repo: everything git tracks, plus the owner's own files the kit's .gitignore
-# keeps out of the public repo (sync.include; studio.json, brands, cards, classroom, ideas and parts by
+# keeps out of the public repo (sync.include; studio.json, rules/house-rules.md, brands, cards, classroom, ideas and parts by
 # default). Never: video, audio, photos or voice files, render scratch and caches, .env files and keys,
 # .claude/settings.local.json, or any file over 45 MB.
 
@@ -25,7 +25,7 @@ ROOT="$(cd "$(dirname "$0")/../.." && pwd -P)" || exit 0
 cd "$ROOT" || exit 0
 
 REMOTE=studio-sync
-DEFAULT_INCLUDE="studio.json brands cards classroom ideas parts"
+DEFAULT_INCLUDE="studio.json rules/house-rules.md brands cards classroom ideas parts"
 BIG=$((45 * 1024 * 1024))         # git hosts refuse files over 100 MB; big files stay on this Mac
 HOLD_FILES=1500                    # this many new files at once looks like render scratch
 HOLD_BYTES=$((300 * 1024 * 1024))

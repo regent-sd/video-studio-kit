@@ -73,7 +73,7 @@
 
   "sync": {
     "remote": "",
-    "_about": "Two-Mac sync (setup/TWO-MACS.md): the URL of your own empty PRIVATE repo; empty = off. Never the kit's own repo. Optional: branch (default main), include (your own files that git otherwise keeps out; default studio.json, brands, cards, classroom, ideas, parts)."
+    "_about": "Two-Mac sync (setup/TWO-MACS.md): the URL of your own empty PRIVATE repo; empty = off. Never the kit's own repo. Optional: branch (default main), include (your own files that git otherwise keeps out; default studio.json, rules/house-rules.md, brands, cards, classroom, ideas, parts)."
   },
 
   "radar": {

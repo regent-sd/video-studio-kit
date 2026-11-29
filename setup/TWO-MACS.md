@@ -9,7 +9,7 @@ Once it's on, Claude syncs at the start of every session and, in the background,
 | What | How the other Mac gets it |
 |---|---|
 | The kit's files and your changes to them: house rules, storytelling guide, glossary words, anything Claude built or changed | The sync |
-| Your own files that the public kit leaves out: `studio.json`, `brands/`, `cards/`, `classroom/`, `ideas/`, `parts/` (the list is `sync.include`) | The sync |
+| Your own files that the public kit leaves out: `studio.json`, `rules/house-rules.md`, `brands/`, `cards/`, `classroom/`, `ideas/`, `parts/` (the list is `sync.include`) | The sync |
 | Footage, finished videos, review notes, the Footage Log and the tracker | Your content folder. Put it on a synced drive (Google Drive, Dropbox) if both Macs need it |
 | Render scratch and caches, `.venv`, the built Mac app, any video, audio, photo or voice file, `.env` files and keys, `.claude/settings.local.json`, any file over 45 MB | Never. Each Mac makes or keeps its own |
 
@@ -43,7 +43,7 @@ Decide `sync.include` before the first sync. A path taken out of it later keeps 
 |---|---|
 | `sync.remote` | The private repo's URL. Empty or missing: the sync is off |
 | `sync.branch` | The branch it syncs, `main` unless you set it. On any other branch the sync waits |
-| `sync.include` | Your own files to send although the kit's `.gitignore` leaves them out. Default `["studio.json", "brands", "cards", "classroom", "ideas", "parts"]`. Setting it replaces the default |
+| `sync.include` | Your own files to send although the kit's `.gitignore` leaves them out. Default `["studio.json", "rules/house-rules.md", "brands", "cards", "classroom", "ideas", "parts"]`. Setting it replaces the default |
 
 ## The second Mac
 
