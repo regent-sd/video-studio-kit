@@ -10,6 +10,8 @@
 
 At setup Claude asks: **adopt the starter rules, go through them one by one, or start clean?** Going through them, you can keep, change or drop each rule.
 
+Your copy never changes by itself. When a kit update adds or changes starter rules, "update my studio" shows you each one and asks whether to add it.
+
 Change them any time:
 
 - "add a house rule: no music under talking-head reels"

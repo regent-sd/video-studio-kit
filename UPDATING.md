@@ -62,8 +62,13 @@ From the kit folder:
 ## 4. After updating
 
 1. **Python packages.** Check `git diff <old> HEAD -- requirements.txt`. If it changed, say which packages are new, ask, then run `.venv/bin/pip install -r requirements.txt`. If it didn't change, skip this.
-2. Do the **"After updating"** steps of every version newer than theirs in **"What's new"** below, oldest first.
-3. **Video Review.** Check whether their copy is running: `curl -s http://127.0.0.1:<review_port>/api/ping`, with `review_port` from `studio.json` (8765 if it isn't set).
+2. **New house rules.** Their `rules/house-rules.md` is their own copy, so an update never changes it. Check `git diff <old> HEAD -- rules/house-rules.starter.md`. If the starter set has changed:
+   - Show them each new or changed rule, with its reason, one at a time.
+   - Ask whether to add it to their rules, change theirs to match, or leave it out.
+   - Only write the ones they say yes to.
+   - If they started clean, still offer the new ones, but briefly.
+3. Do the **"After updating"** steps of every version newer than theirs in **"What's new"** below, oldest first.
+4. **Video Review.** Check whether their copy is running: `curl -s http://127.0.0.1:<review_port>/api/ping`, with `review_port` from `studio.json` (8765 if it isn't set).
    - It answers with their content folder as `root`: stop it (the Terminal or preview running it), then open it again ("open the studio"). The new server won't reuse an older copy, but that copy keeps holding its port until it's stopped.
    - It doesn't answer, or answers with another `root`: nothing to do. The other one belongs to some other copy.
    - If they have the Video Studio app, quit it and open it again.
