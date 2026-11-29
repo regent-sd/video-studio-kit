@@ -1,0 +1,69 @@
+/* The Studio look: colours for light and dark, the top bar, the page menu and the light/dark switch.
+   The same values as review/editor.html. Edit here, then run: .venv/bin/python -I review/theme/apply.py */
+:root {
+  --bg: #ebe9ee; --panel: #ffffff; --panel-2: #f5f4f7; --panel-3: #eceaf0; --input: #ffffff;
+  --line: rgba(24,20,40,.08); --line-strong: rgba(24,20,40,.16);
+  --text: #16151b; --muted: #5c5a67; --faint: #6b6976;
+  --acc: #6a4fd6; --acc-ink: #ffffff; --acc-ink-soft: rgba(255,255,255,.22); --acc-soft: rgba(106,79,214,.11); --acc-text: #5a3fc6; --acc-line: rgba(106,79,214,.38);
+  --pink: #c42f70; --pink-ink: #ffffff; --pink-soft: rgba(196,47,112,.10); --pink-text: #ac2760;
+  --green: #1f8a55; --green-ink: #ffffff; --green-soft: rgba(31,138,85,.10); --green-text: #1a7a4b;
+  --warn: #8a5a00; --warn-weak: rgba(224,179,65,.22); --star: #b97a00;
+  --info: #2a62b8; --info-weak: rgba(42,98,184,.10);
+  --err: #b3261e; --err-weak: rgba(179,38,30,.08);
+  --shadow: 0 1px 2px rgba(30,25,50,.06); --pop-shadow: 0 14px 44px rgba(30,25,60,.18);
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #0a0a0c; --panel: #141417; --panel-2: #1b1b1f; --panel-3: #26262c; --input: #0f0f12;
+  --line: rgba(255,255,255,.07); --line-strong: rgba(255,255,255,.14);
+  --text: #f3f2f5; --muted: #a6a5b0; --faint: #8b8a95;
+  --acc: #b9a5f7; --acc-ink: #16101f; --acc-ink-soft: rgba(22,16,31,.16); --acc-soft: rgba(185,165,247,.16); --acc-text: #cbbbfa; --acc-line: rgba(185,165,247,.38);
+  --pink: #f16fa8; --pink-ink: #2b0a1a; --pink-soft: rgba(241,111,168,.15); --pink-text: #f59ac2;
+  --green: #6ed3a0; --green-ink: #06210f; --green-soft: rgba(110,211,160,.13); --green-text: #86ddb0;
+  --warn: #e8c07a; --warn-weak: rgba(224,179,65,.16); --star: #e8b84a;
+  --info: #93b6f2; --info-weak: rgba(110,150,230,.16);
+  --err: #ff8a80; --err-weak: rgba(255,138,128,.12);
+  --shadow: none; --pop-shadow: 0 16px 50px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+/* the names the older pages use, pointed at the colours above */
+:root {
+  --accent: var(--acc); --accent-bright: var(--acc); --accent-ink: var(--acc-ink); --accent-weak: var(--acc-soft); --accent-line: var(--acc-line);
+  --done: var(--green-text); --done-weak: var(--green-soft);
+  --panel-hover: var(--panel-2); --line-soft: var(--line); --code-bg: var(--panel-2);
+}
+/* --- components --- */
+::selection { background: var(--acc-soft); }
+.vs-i { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.vs-top { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  font-family: var(--sans); font-size: 13px; line-height: 1.4; }
+.vs-left, .vs-right { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.vs-right { justify-content: flex-end; gap: 8px; }
+.vs-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; letter-spacing: -.01em; color: var(--text); text-decoration: none; white-space: nowrap; }
+.vs-logo { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: var(--acc-soft); color: var(--acc-text); flex: none; }
+.vs-crumb { color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pagenav { flex: none; display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.pagenav a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px; color: var(--muted); font-size: 12.5px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.pagenav a:hover { color: var(--text); background: var(--panel-2); }
+.pagenav a.on { background: var(--acc-soft); color: var(--acc-text); font-weight: 650; }
+.themetog { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); flex: none; }
+.themetog button { width: 32px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--faint); padding: 0; cursor: pointer; }
+.themetog button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); }
+.vs-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 13px; background: var(--panel); border: 1px solid var(--line); }
+.vs-tabs a, .vs-tabs button { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent;
+  color: var(--muted); font: 600 12.5px var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.vs-tabs a:hover, .vs-tabs button:hover { color: var(--text); background: var(--panel-2); }
+.vs-tabs a.on, .vs-tabs button.on { background: var(--acc-soft); color: var(--acc-text); }
+.vs-tabs .count { color: var(--faint); font-size: 11px; font-weight: 700; margin-left: 0; }
+.vs-tabs .on .count { color: var(--acc-text); }
+.vs-sub { display: flex; justify-content: center; padding: 0 12px 8px; }
+.vs-meta { color: var(--faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) { .pagenav a span { display: none; } .pagenav a { padding: 0 9px; } }
+@media (max-width: 720px) {
+  .vs-left, .vs-right { flex: 1 1 auto; }
+  .vs-brand .bt { display: none; }
+  .vs-sub { justify-content: flex-start; overflow-x: auto; }
+}

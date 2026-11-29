@@ -4,46 +4,147 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Footage Log</title>
+<!-- studio-theme:start -->
+<!-- copied from review/theme/ by review/theme/apply.py: change kit.css or kit.js there, then run it -->
+<script>
+// The Studio look: light or dark, the page menu and the switch. Runs in <head>, before the page paints.
+// The choice is kept per Mac under videoStudio.theme (the same key as the Video Review editor); with none saved,
+// the page follows the Mac's own setting. Edit here, then run: .venv/bin/python -I review/theme/apply.py
+(function () {
+  var KEY = 'videoStudio.theme', d = document.documentElement;
+  var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  function saved() { try { var t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : null; } catch (e) { return null; } }
+  d.dataset.theme = saved() || (mq && mq.matches ? 'dark' : 'light');
+  var NAV = [
+    ['Studio', '/studio', 'M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5'],
+    ['Review', '/', 'M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4'],
+    ['Footage', '/library', 'M3 8h18v12H3zM6 5h12M8 2h8'],
+    ['Assets', '/assets', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01']
+  ];
+  var SUN = 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4';
+  var MOON = 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z';
+  function icon(p) { return '<svg class="vs-i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>'; }
+  window.studioSetTheme = function (t, save) {
+    d.dataset.theme = t;
+    if (save) { try { localStorage.setItem(KEY, t); } catch (e) { /* private window */ } }
+    var bs = document.querySelectorAll('.themetog button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-set') === t));
+    try { window.dispatchEvent(new CustomEvent('studio-theme', { detail: t })); } catch (e) { /* old browser */ }
+  };
+  function build() {
+    var navs = document.querySelectorAll('.pagenav');
+    for (var i = 0; i < navs.length; i++) {
+      var here = navs[i].getAttribute('data-page');
+      navs[i].innerHTML = NAV.map(function (x) {
+        return '<a href="' + x[1] + '" title="' + x[0] + '"' + (x[0] === here ? ' class="on" aria-current="page"' : '') + '>' + icon(x[2]) + '<span>' + x[0] + '</span></a>';
+      }).join('');
+    }
+    var togs = document.querySelectorAll('.themetog');
+    for (var j = 0; j < togs.length; j++) {
+      togs[j].innerHTML = '<button type="button" data-set="light" aria-label="Light theme" title="Light">' + icon(SUN) + '</button>'
+        + '<button type="button" data-set="dark" aria-label="Dark theme" title="Dark">' + icon(MOON) + '</button>';
+      togs[j].addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) window.studioSetTheme(b.getAttribute('data-set'), true); });
+    }
+    window.studioSetTheme(d.dataset.theme, false);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  if (mq && mq.addEventListener) mq.addEventListener('change', function (e) { if (!saved()) window.studioSetTheme(e.matches ? 'dark' : 'light', false); });
+  // another window or tab switched: follow it
+  window.addEventListener('storage', function (e) { if (e.key === KEY && (e.newValue === 'light' || e.newValue === 'dark')) window.studioSetTheme(e.newValue, false); });
+})();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
 <style>
+/* The Studio look: colours for light and dark, the top bar, the page menu and the light/dark switch.
+   The same values as review/editor.html. Edit here, then run: .venv/bin/python -I review/theme/apply.py */
 :root {
-  /* Light theme, the same colours as the Studio page. */
-  --bg: #f5f3ef; --panel: #ffffff; --panel-2: #f1eee9; --panel-3: #e9e5de; --panel-hover: #fbf9f5;
-  --line: #e0dcd4; --line-soft: #ebe8e1; --line-strong: #c4bfb5;
-  --text: #1d1e21; --muted: #5d6068; --faint: #72757e;
-  --accent: #b84a16; --accent-bright: #e8743b; --accent-ink: #ffffff; --accent-weak: rgba(232, 116, 59, .13);
-  --done: #23774a; --done-weak: rgba(35, 119, 74, .12);
-  --warn: #8a5a00; --warn-weak: rgba(224, 179, 65, .22); --star: #b97a00;
-  --info: #2a62b8; --info-weak: rgba(42, 98, 184, .10);
-  --shadow: 0 1px 2px rgba(30, 25, 15, .05);
-  --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  --bg: #ebe9ee; --panel: #ffffff; --panel-2: #f5f4f7; --panel-3: #eceaf0; --input: #ffffff;
+  --line: rgba(24,20,40,.08); --line-strong: rgba(24,20,40,.16);
+  --text: #16151b; --muted: #5c5a67; --faint: #6b6976;
+  --acc: #6a4fd6; --acc-ink: #ffffff; --acc-ink-soft: rgba(255,255,255,.22); --acc-soft: rgba(106,79,214,.11); --acc-text: #5a3fc6; --acc-line: rgba(106,79,214,.38);
+  --pink: #c42f70; --pink-ink: #ffffff; --pink-soft: rgba(196,47,112,.10); --pink-text: #ac2760;
+  --green: #1f8a55; --green-ink: #ffffff; --green-soft: rgba(31,138,85,.10); --green-text: #1a7a4b;
+  --warn: #8a5a00; --warn-weak: rgba(224,179,65,.22); --star: #b97a00;
+  --info: #2a62b8; --info-weak: rgba(42,98,184,.10);
+  --err: #b3261e; --err-weak: rgba(179,38,30,.08);
+  --shadow: 0 1px 2px rgba(30,25,50,.06); --pop-shadow: 0 14px 44px rgba(30,25,60,.18);
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
   color-scheme: light;
 }
+:root[data-theme="dark"] {
+  --bg: #0a0a0c; --panel: #141417; --panel-2: #1b1b1f; --panel-3: #26262c; --input: #0f0f12;
+  --line: rgba(255,255,255,.07); --line-strong: rgba(255,255,255,.14);
+  --text: #f3f2f5; --muted: #a6a5b0; --faint: #8b8a95;
+  --acc: #b9a5f7; --acc-ink: #16101f; --acc-ink-soft: rgba(22,16,31,.16); --acc-soft: rgba(185,165,247,.16); --acc-text: #cbbbfa; --acc-line: rgba(185,165,247,.38);
+  --pink: #f16fa8; --pink-ink: #2b0a1a; --pink-soft: rgba(241,111,168,.15); --pink-text: #f59ac2;
+  --green: #6ed3a0; --green-ink: #06210f; --green-soft: rgba(110,211,160,.13); --green-text: #86ddb0;
+  --warn: #e8c07a; --warn-weak: rgba(224,179,65,.16); --star: #e8b84a;
+  --info: #93b6f2; --info-weak: rgba(110,150,230,.16);
+  --err: #ff8a80; --err-weak: rgba(255,138,128,.12);
+  --shadow: none; --pop-shadow: 0 16px 50px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+/* the names the older pages use, pointed at the colours above */
+:root {
+  --accent: var(--acc); --accent-bright: var(--acc); --accent-ink: var(--acc-ink); --accent-weak: var(--acc-soft); --accent-line: var(--acc-line);
+  --done: var(--green-text); --done-weak: var(--green-soft);
+  --panel-hover: var(--panel-2); --line-soft: var(--line); --code-bg: var(--panel-2);
+}
+/* --- components --- */
+::selection { background: var(--acc-soft); }
+.vs-i { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.vs-top { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  font-family: var(--sans); font-size: 13px; line-height: 1.4; }
+.vs-left, .vs-right { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.vs-right { justify-content: flex-end; gap: 8px; }
+.vs-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; letter-spacing: -.01em; color: var(--text); text-decoration: none; white-space: nowrap; }
+.vs-logo { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: var(--acc-soft); color: var(--acc-text); flex: none; }
+.vs-crumb { color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pagenav { flex: none; display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.pagenav a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px; color: var(--muted); font-size: 12.5px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.pagenav a:hover { color: var(--text); background: var(--panel-2); }
+.pagenav a.on { background: var(--acc-soft); color: var(--acc-text); font-weight: 650; }
+.themetog { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); flex: none; }
+.themetog button { width: 32px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--faint); padding: 0; cursor: pointer; }
+.themetog button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); }
+.vs-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 13px; background: var(--panel); border: 1px solid var(--line); }
+.vs-tabs a, .vs-tabs button { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent;
+  color: var(--muted); font: 600 12.5px var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.vs-tabs a:hover, .vs-tabs button:hover { color: var(--text); background: var(--panel-2); }
+.vs-tabs a.on, .vs-tabs button.on { background: var(--acc-soft); color: var(--acc-text); }
+.vs-tabs .count { color: var(--faint); font-size: 11px; font-weight: 700; margin-left: 0; }
+.vs-tabs .on .count { color: var(--acc-text); }
+.vs-sub { display: flex; justify-content: center; padding: 0 12px 8px; }
+.vs-meta { color: var(--faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) { .pagenav a span { display: none; } .pagenav a { padding: 0 9px; } }
+@media (max-width: 720px) {
+  .vs-left, .vs-right { flex: 1 1 auto; }
+  .vs-brand .bt { display: none; }
+  .vs-sub { justify-content: flex-start; overflow-x: auto; }
+}
+</style>
+<!-- studio-theme:end -->
+<style>
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html, body { margin: 0; background: var(--bg); color: var(--text);
-  font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, sans-serif; }
+  font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
 button, select, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; }
 a { color: var(--accent); }
 .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .muted { color: var(--muted); } .faint { color: var(--faint); } .small { font-size: 12px; }
 
-.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 10px 16px;
-  border-bottom: 1px solid var(--line); background: var(--panel); min-height: 52px; flex-wrap: wrap; }
-.brand { font-weight: 650; display: flex; align-items: center; gap: 8px; }
-.brand i { width: 9px; height: 9px; border-radius: 50%; background: var(--accent-bright); display: inline-block; }
-.tabs { display: flex; gap: 4px; }
-.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; padding: 6px 10px; color: var(--muted); font-weight: 600; }
-.tabs button.on { color: var(--text); border-bottom-color: var(--accent-bright); }
-.tabs .count { color: var(--accent); margin-left: 4px; font-weight: 600; }
 .spacer { flex: 1; }
-.ghost { border: 1px solid var(--line); background: var(--panel-2); border-radius: 7px; padding: 5px 11px; text-decoration: none; color: var(--text); }
-.ghost:hover { border-color: var(--line-strong); background: var(--panel-3); }
+.ghost { border: 1px solid var(--line-strong); background: var(--panel); border-radius: 10px; padding: 6px 12px; font-weight: 600; text-decoration: none; color: var(--text); }
+.ghost:hover { background: var(--panel-2); }
 
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 14px 16px 6px; max-width: 1180px; margin: 0 auto; }
-.controls input[type=search] { flex: 1 1 260px; max-width: 420px; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; outline: none; }
+.controls input[type=search] { flex: 1 1 260px; max-width: 420px; background: var(--input); border: 1px solid var(--line-strong); border-radius: 11px; padding: 8px 12px; outline: none; }
 .controls input[type=search]:focus { border-color: var(--accent); }
-select, .controls input[type=date], .vrow input { background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px; padding: 5px 8px; outline: none; }
+select, .controls input[type=date], .vrow input { background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; padding: 6px 9px; outline: none; }
 select:focus, .vrow input:focus { border-color: var(--accent); }
 label.check { display: flex; align-items: center; gap: 6px; color: var(--muted); }
 .resultline { max-width: 1180px; margin: 0 auto; padding: 4px 16px 10px; color: var(--muted); font-size: 12.5px; }
@@ -51,10 +152,10 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 16px 60px; }
 .empty { color: var(--muted); padding: 30px 0; }
 
 /* clips */
-.clip { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; margin-bottom: 12px; overflow: hidden; box-shadow: var(--shadow); }
+.clip { border: 1px solid var(--line); background: var(--panel); border-radius: 16px; margin-bottom: 12px; overflow: hidden; box-shadow: var(--shadow); }
 .chead { display: flex; gap: 12px; padding: 12px 14px; cursor: pointer; align-items: flex-start; }
 .chead:hover { background: var(--panel-hover); }
-.cthumb { flex: none; width: 112px; height: 112px; border-radius: 7px; background: #000 center/cover no-repeat; }
+.cthumb { flex: none; width: 112px; height: 112px; border-radius: 10px; background: #000 center/cover no-repeat; }
 .cmain { flex: 1; min-width: 0; }
 .cname { font-weight: 600; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: baseline; }
 .cname .file { font: 12px var(--mono); color: var(--muted); }
@@ -62,31 +163,31 @@ main { max-width: 1180px; margin: 0 auto; padding: 0 16px 60px; }
 .csum { margin: 0 0 6px; }
 .chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .chip { font-size: 11.5px; border-radius: 99px; padding: 1px 8px; background: var(--panel-2); border: 1px solid var(--line); color: var(--muted); }
-.chip.flag { color: var(--warn); border-color: rgba(224,179,65,.45); background: var(--warn-weak); }
-.chip.use { color: var(--info); border-color: rgba(111,159,224,.45); background: var(--info-weak); }
-.chip.used { color: var(--done); border-color: rgba(93,179,126,.45); background: var(--done-weak); }
-.chip.fresh { color: var(--accent); border-color: rgba(232,116,59,.5); background: var(--accent-weak); }
+.chip.flag { color: var(--warn); border-color: transparent; background: var(--warn-weak); }
+.chip.use { color: var(--info); border-color: transparent; background: var(--info-weak); }
+.chip.used { color: var(--done); border-color: transparent; background: var(--done-weak); }
+.chip.fresh { color: var(--acc-text); border-color: transparent; background: var(--accent-weak); }
 .chip.person { color: var(--text); }
 .stars { color: var(--star); letter-spacing: 1px; font-size: 12px; }
 .moments { border-top: 1px solid var(--line); }
 .moment { display: grid; grid-template-columns: 132px 1fr auto; gap: 12px; padding: 10px 14px; border-top: 1px solid var(--line-soft); align-items: start; }
 .moment:first-child { border-top: 0; }
-.moment.hit { background: rgba(232, 116, 59, .07); }
-.mthumb { width: 132px; aspect-ratio: 16/10; object-fit: cover; border-radius: 6px; background: #000; display: block; }
-.mtime { font: 12px var(--mono); color: var(--accent); }
+.moment.hit { background: var(--acc-soft); }
+.mthumb { width: 132px; aspect-ratio: 16/10; object-fit: cover; border-radius: 9px; background: #000; display: block; }
+.mtime { font: 500 12px var(--mono); color: var(--acc-text); }
 .mwhat { margin: 1px 0 3px; }
 .msaid { color: var(--muted); font-style: italic; margin: 0 0 5px; }
 .mact { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .mact a, .mact button { font-size: 12px; }
-mark { background: rgba(232, 116, 59, .35); color: inherit; border-radius: 2px; }
+mark { background: var(--acc-line); color: inherit; border-radius: 3px; }
 .more { padding: 8px 14px 12px; color: var(--muted); font-size: 12.5px; }
 
 /* videos */
 .statusbar { display: flex; flex-wrap: wrap; gap: 6px; }
-.statusbar button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 99px; padding: 3px 11px; color: var(--muted); font-size: 12.5px; }
+.statusbar button { border: 1px solid var(--line); background: var(--panel); border-radius: 99px; padding: 3px 11px; color: var(--muted); font-size: 12.5px; }
 .statusbar button.on { border-color: var(--accent); color: var(--text); background: var(--accent-weak); }
 .shoot h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin: 22px 0 8px; }
-.vrow { border: 1px solid var(--line); background: var(--panel); border-radius: 10px; padding: 11px 14px; margin-bottom: 8px; box-shadow: var(--shadow); }
+.vrow { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 11px 14px; margin-bottom: 8px; box-shadow: var(--shadow); }
 .vtop { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
 .vtitle { font-weight: 600; flex: 1 1 240px; min-width: 0; }
 .vtitle a { color: var(--text); text-decoration: none; } .vtitle a:hover { color: var(--accent); }
@@ -94,13 +195,13 @@ mark { background: rgba(232, 116, 59, .35); color: inherit; border-radius: 2px; 
 .vedit { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
 .vedit input.url { flex: 1 1 220px; } .vedit input.notes { flex: 2 1 260px; }
 .st { font-weight: 600; }
-.st[data-s="in review"] { color: var(--warn); } .st[data-s="ready to post"] { color: var(--accent); }
+.st[data-s="in review"] { color: var(--warn); } .st[data-s="ready to post"] { color: var(--acc-text); }
 .st[data-s="scheduled"] { color: var(--info); } .st[data-s="posted"] { color: var(--done); }
 .st[data-s="shelved"], .st[data-s="superseded"] { color: var(--faint); }
 details.used { margin-top: 6px; } details.used summary { color: var(--muted); font-size: 12.5px; cursor: pointer; }
 details.used ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; }
 .saved { color: var(--done); font-size: 12px; }
-#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--panel); border: 0; padding: 8px 14px; border-radius: 8px; box-shadow: 0 4px 14px rgba(30, 25, 15, .18); }
+#toast { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--panel); border: 0; padding: 9px 15px; border-radius: 11px; z-index: 40; box-shadow: var(--pop-shadow); }
 @media (max-width: 640px) {
   .moment { grid-template-columns: 96px 1fr; } .mact { grid-column: 2; flex-direction: row; align-items: center; }
   .mthumb { width: 96px; } .cthumb { width: 72px; height: 72px; }
@@ -108,16 +209,16 @@ details.used ul { margin: 6px 0 0; padding-left: 18px; font-size: 12.5px; }
 </style>
 </head>
 <body>
-<header class="topbar">
-  <div class="brand"><i></i>Footage Log</div>
-  <nav class="tabs">
-    <button data-tab="footage" class="on">Footage<span class="count" id="nClips"></span></button>
-    <button data-tab="videos">Videos<span class="count" id="nVideos"></span></button>
-  </nav>
-  <span class="spacer"></span>
-  <span class="faint small" id="updated"></span>
-  <a class="ghost" href="/studio">Studio</a>
-  <a class="ghost" href="/">← Video Review</a>
+<header class="vs-top">
+  <div class="vs-left">
+    <a class="vs-brand" href="/studio"><span class="vs-logo"><svg class="vs-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4"/></svg></span><span class="bt">Footage Log</span></a>
+    <nav class="tabs vs-tabs" aria-label="Footage or videos">
+      <button data-tab="footage" class="on">Footage<span class="count" id="nClips"></span></button>
+      <button data-tab="videos">Videos<span class="count" id="nVideos"></span></button>
+    </nav>
+  </div>
+  <nav class="pagenav" data-page="Footage" aria-label="Studio pages"></nav>
+  <div class="vs-right"><span class="vs-meta" id="updated"></span><div class="themetog" role="group" aria-label="Theme"></div></div>
 </header>
 
 <section id="footage">

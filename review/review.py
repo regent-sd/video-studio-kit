@@ -60,7 +60,7 @@ def default_port():
 
 ROOT = content_root()
 PORT = default_port()
-APP_VERSION = 6  # bump when the pages or API change, so an older copy still running isn't reused (5: sound tracks, 6: effects row)
+APP_VERSION = 7  # bump when the pages or API change, so an older copy still running isn't reused (5: sound tracks, 6: effects row, 7: new look)
 
 JOBS, JOBS_LOCK, NOTES_LOCK = {}, threading.Lock(), threading.Lock()
 

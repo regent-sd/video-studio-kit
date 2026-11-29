@@ -12,6 +12,7 @@ The same small server also runs the **Studio page** (the front door), the **Foot
 | `editor.html` | Video Review: the library of videos and the review page (player, beats, notes, timeline) |
 | `studio.py`, `studio.html` | The Studio page and its API |
 | `library.html` | The Footage Log pages: **Footage** and **Videos** tabs |
+| `theme/` | The look every page shares: colours for light and dark, the top bar, the page menu and the light/dark switch (`kit.css`, `kit.js`, and `apply.py`, which copies them into the pages) |
 
 ## Open it
 
@@ -55,13 +56,18 @@ The only files the Studio page writes are `../cards/<date>-<title>.card.json` (n
 
 ## Video Review
 
-- **Library:** the 8 most recently changed videos are at the top, with every folder below. Orange and green badges count the open and done notes.
-- **Player:** click the video or press Space to play.
+- **Light and dark:** the sun and moon at the top right. The choice is kept on this Mac and shared by every Studio page (switch it in one window and the others follow); until you pick one, the pages follow the Mac's own light or dark setting. Every colour is a variable at the top of `editor.html` (the timeline's are the `--tl-…` ones).
+- **The other pages** (Studio, Footage log, Assets) have the same look, top bar and menu. Their shared part lives in `theme/kit.css` and `theme/kit.js`; each page holds a copy between `<!-- studio-theme:start -->` and `<!-- studio-theme:end -->`. Change the kit, then run `.venv/bin/python -I review/theme/apply.py` to update every copy. The editor has the same colours written out in full, so change it by hand to match. The Asset Library takes the Studio look only when Video Review serves it; a copy built to share keeps its own colours.
+- **Top bar:** back to the library, the video's name with its status from the video tracker (In review, Posted, Superseded…), and a menu for the other Studio pages (Studio, Review, Footage, Assets). The keyboard button lists the keys. **Hand to Claude** copies `Apply my notes on "<video>"` and shows how many notes are open.
+- **Library:** the 8 most recently changed videos as picture cards at the top, with every folder below. Pink and green badges count the open and done notes; the corner chip is the length from the video tracker.
+- **This project** (left, on wide windows): every video in the same shoot folder, grouped by subfolder (Finished, Style Tests, Older Versions, Raw…), with a still from each, its note counts and status. The video you're on is outlined. Under it, the four most recently changed videos elsewhere. On narrower windows the panel hides and the menu beside the title switches between videos in the same folder.
+- **Player:** click the video or press Space to play. The glow around it is the video itself, blurred. The bar under it has the previous and next beat, the time, a scrub bar (drag it; the ticks are beats, the dots are notes), the speed and **Add note**. The chips at the top say what's on screen now and which beat and shot you're on.
 - **Beats:** one row per spoken line, with the words lighting up as they're said. They come from the video's transcript: a `.words.txt` file, or the video's `.srt`. With no transcript, each shot is a beat, and **Transcribe the speech** makes a transcript in a few seconds with whisper.cpp.
-- **Timeline:** frames, beats, sound and notes. White lines mark the shot changes. Click or drag to move around. Zoom with **+**, **−** and **Fit**, or pinch on the trackpad.
-- **On screen:** when a video has an effects map (`../effects/README.md`), a row between the ruler and the frames names what's on screen over each stretch: a Fast Cut layout (Split screen, Card, Big number, Punch-in…), a library effect (spotlight, arch-text…) or a graphic (hook title, tag, end card). Plain footage stays empty. Hover a block for what it is, click it to jump there; while it's on screen, the bar above the timeline names it, with a link to its Glossary entry. A note you add there records what was on screen.
+- **Timeline:** frames, beats, sound and notes, each row named on the left. Lines mark the shot changes and the shot under the playhead is outlined. Notes are numbered pins (pink open, green done). Click or drag to move around. Zoom with **+**, **−** and **Fit**, or pinch on the trackpad.
+- **On screen:** when a video has an effects map (`../effects/README.md`), a row between the ruler and the frames names what's on screen over each stretch: a Fast Cut layout (Split screen, Card, Big number, Punch-in…), a library effect (spotlight, arch-text…) or a graphic (hook title, tag, end card). Plain footage stays empty. Hover a block for what it is, click it to jump there; while it's on screen, the chip over the video names it, with a link to its Glossary entry. The **On screen** tab lists every stretch. A note you add there records what was on screen. Videos without a map have no row and no tab.
 - **Sound tracks:** when a video has a sound map (`../sound/README.md`, "Sound maps"), the sound shows as one row per track: voice, music (with the song's name), the footage's own sound and the sound effects. Each row is drawn at its level in the finished mix, so a quiet track looks quiet. Every sound effect is a block at its time and length; hover for its name, time and level, click it to jump there. **Tracks** and **One row** switch between the two views. A note you add while the playhead is on a sound effect records which one.
-- **Notes:** each has its time, the line being spoken and your text. Click a note to jump to it, click its text to edit it, and **Open / ✓ Done** switches its status. Claude's replies show under each note as soon as Claude writes them.
+- **Notes:** each has its time, the line being spoken and your text. Click a note to jump to it, click its text to edit it, and **Open / Done** switches its status. Claude's replies show under each note as soon as Claude writes them.
+- **Claude** (bottom right): how many notes are open, and buttons that copy what to paste to Claude: **Apply my notes**, **Approve this one** (`Approve this one: "<video>"`), and a box for any question, which copies `About "<video>" at <time>: <your question>`. The page can't talk to Claude itself; it only copies the words.
 
 ### Keys
 
