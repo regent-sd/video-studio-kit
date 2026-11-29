@@ -37,6 +37,7 @@ A video-editing studio run by Claude Code. The owner films; Claude logs the foot
 | `mac-app/` | **Video Studio for Mac**: the same pages in their own Mac app (Dock icon, windows, menus); it starts and stops the review server itself. Page errors are in `~/Library/Logs/Video Studio/page.log` |
 | `setup/TWO-MACS.md`, `.claude/hooks/studio-sync.sh` | Optional: keeping the studio the same on two Macs through the owner's own private repo. Off until set up |
 | `setup/` | Install guide, `doctor.py`, VoiceStudio, brand and sound-library guides |
+| `UPDATING.md`, `VERSION` | How Claude updates an installed copy to the newest kit ("update my studio"): keep the owner's changes, merge, then each version's after-update steps. `VERSION` is the kit's date |
 | `scripts/leak_check.py` | Stops private words, paths and media from going into git |
 
 ## Content (the video files)
@@ -136,7 +137,7 @@ If `asset_roots` is set, every file in those folders is in the catalog with a de
 
 ## Two Macs (optional)
 
-If the owner turned on two-Mac sync (`setup/TWO-MACS.md`), the hooks in `.claude/settings.json` run `.claude/hooks/studio-sync.sh` at the start of every session and the end of every turn; with sync off they do nothing. **If the session-start line says the sync stopped, held something, or is waiting, sort that out first.** Kit updates come in on one Mac with `git pull --no-rebase origin main` and reach the other through the sync. Never push a synced copy anywhere but its `studio-sync` remote. Keep render output in folders named `work…` or `cache…`, and never commit secrets or raw footage.
+If the owner turned on two-Mac sync (`setup/TWO-MACS.md`), the hooks in `.claude/settings.json` run `.claude/hooks/studio-sync.sh` at the start of every session and the end of every turn; with sync off they do nothing. **If the session-start line says the sync stopped, held something, or is waiting, sort that out first.** Kit updates come in on one Mac ("update my studio", `UPDATING.md`) and reach the other through the sync. Never push a synced copy anywhere but its `studio-sync` remote. Keep render output in folders named `work…` or `cache…`, and never commit secrets or raw footage.
 
 ## Sharing the kit
 

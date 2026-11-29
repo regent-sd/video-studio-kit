@@ -164,6 +164,9 @@ def check_studio() -> None:
     except Exception as e:
         add(g, "lib/studio_config.py", MISSING, str(e))
         return
+    vf = KIT / "VERSION"
+    add(g, "Kit version", OK, vf.read_text().strip() if vf.exists() else "from before 2026-11-29",
+        "" if vf.exists() else "Say \"update my studio\" (UPDATING.md)")
     add(g, "studio.json", OK if sc.has_settings() else MISSING, "", "" if sc.has_settings() else "Say \"set up my studio\" (or copy studio.example.json to studio.json)")
     cfg = sc.load()
     cr = Path(cfg["content_root"])

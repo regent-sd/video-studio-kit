@@ -17,7 +17,7 @@ The phrases that work. Swap the part in angle brackets for your own words. You d
 - `open the footage log`: opens the Footage and Videos tabs.
 - `install the Video Studio app`: Claude builds the Mac app and puts it in `~/Applications` (once per Mac, and again when the app's code changes). Then open **Video Studio** from the Dock: the same pages in their own windows, no browser needed. `show me <video> in the app`: Claude opens it there.
 - `turn on two-Mac sync` / `set up the studio on my other Mac`: Claude walks you through keeping two Macs the same through your own private repo (`setup/TWO-MACS.md`). `sync status` says whether it's on and what the last syncs did.
-- `update the kit`: Claude brings in the latest kit from its public repo, keeping your own files and changes.
+- `update my studio` (or `update the kit`): Claude brings in the newest kit from GitHub, keeps your own files and changes, and does whatever the new version needs, asking before it moves any footage (`UPDATING.md`).
 - `open the radar`: reels breaking out in the accounts you watch.
 
 ## Make an edit

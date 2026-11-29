@@ -29,6 +29,16 @@ What's inside:
 
 `START-HERE.md` walks through what happens next.
 
+## Updating
+
+Open Claude Code in the kit folder and say **"update my studio"**. Claude brings in the newest version, keeps your own files and changes, and does whatever the new version needs. Before it moves any of your footage, it asks. The steps it follows are in `UPDATING.md`.
+
+If you installed before 2026-11-29, your copy doesn't know that phrase yet. Paste this to Claude once instead:
+
+> Update my studio to the newest kit. Run `git fetch origin`, then read the update guide with `git show origin/main:UPDATING.md` and follow it.
+
+`VERSION` says which version you have.
+
 ## Licenses
 
 The kit's own code and docs: see `LICENSE.md`. The tools it installs (ffmpeg, whisper.cpp, Earshot, Real SFX, HyperFrames, Remotion, VoiceStudio and its models) each keep their own license; `setup/INSTALL.md` lists them. Remotion needs a paid license for companies of more than 3 people. Stock demo clips are downloaded by you from their sites under each site's license (`demo/README.md`).

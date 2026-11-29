@@ -32,7 +32,7 @@ Run it by hand any time: `python3 scripts/leak_check.py`.
    git push -u origin main
    ```
 3. Invite people: repository **Settings → Collaborators → Add people**. They clone it, open Claude Code in it, and say "set up my studio".
-4. Send updates by committing and pushing; they get them with `git pull` (or `git pull --no-rebase origin main` if they turned on two-Mac sync, `setup/TWO-MACS.md`). Their `studio.json`, brands, rules and content stay theirs, because those files are either ignored or only made at setup.
+4. Send updates by committing and pushing. They get them by saying "update my studio" (`UPDATING.md`): Claude keeps their changes, merges, and does the new version's after-update steps. When a version needs something done after updating (folders to move, a setting to choose), add it to that file's "What's new" list and bump `VERSION`. Their `studio.json`, brands, rules and content stay theirs, because those files are either ignored or only made at setup.
 
 For someone who doesn't use git: on GitHub, **Releases → Draft a new release**, and they download the zip it makes. A zip in a shared drive folder works too, but they won't get updates.
 
