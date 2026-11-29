@@ -21,10 +21,10 @@ Every builder calls this at the end of a render (standard library only, so any P
 
 save() writes "<render file>.build.json" beside the render and small copies of each sound track (one channel, 8 kHz,
 FLAC: enough to draw and check it, not to listen to) in "<render file>.tracks/", so the next render in the same work
-folder can't overwrite them. It also adds a line to the build registry ("<content>/Footage Log/builds.jsonl"), which
+folder can't overwrite them. It also adds a line to the build registry ("<content>/Footage Log/builds.jsonl", the studio's own records), which
 the map tools search by picture and usage.py reads for the raw seconds each video used. When the render already sits
-in the content folder (builders that export straight into a shoot), it also writes the sound and effects maps beside
-it; save(render, keep_in=work_folder) then keeps the record in the work folder, so the shoot only gets the maps.
+in the content folder (builders that export straight into a project), it also writes the sound and effects maps beside
+it; save(render, keep_in=work_folder) then keeps the record in the work folder, so the project only gets the maps.
 
 Nothing here may stop or change a render: every step is wrapped, a problem prints one plain line, and the render's
 own files are only read. VS_BUILD_REGISTRY (a file) and VS_CONTENT_ROOT (a folder) point it elsewhere for tests.
@@ -391,7 +391,7 @@ class Record:
 
     def save(self, render, maps=True, keep_in=None):
         """Write the record beside the render (or in keep_in, for builders whose render is already the finished file
-        in the content folder, so the shoot only gets the two maps). Returns its path, or None (after one printed
+        in the content folder, so the project only gets the two maps). Returns its path, or None (after one printed
         line) if it couldn't."""
         try:
             render = Path(render).resolve()
@@ -446,7 +446,7 @@ def find_records(picture_md5):
 
 
 def note_placed(dest, src=None):
-    """finish.py calls this when it puts a file into a shoot: a registry line saying which render it came from, so
+    """finish.py calls this when it puts a file into a project: a registry line saying which render it came from, so
     usage.py can give the finished file its render's raw seconds."""
     try:
         dest = Path(dest).resolve()

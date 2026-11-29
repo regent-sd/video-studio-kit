@@ -1,0 +1,29 @@
+{
+ "name": "Cinema Gold",
+ "about": "A Video Studio look: the settings, and a .cube for each kind of footage. Edit it on the Grade page.",
+ "status": "in review",
+ "made_by": "Claude",
+ "notes": "Punchy: strong contrast, deep blues and teals, golden highlights, warm browns. Set by eye on log footage after its conversion; works on normal colour too.",
+ "settings": {
+  "exposure": -0.2,
+  "contrast": 40.0,
+  "highlights": -16.0,
+  "shadows": -12.0,
+  "whites": 8.0,
+  "blacks": -24.0,
+  "temperature": -2.0,
+  "tint": 0,
+  "vibrance": 18.0,
+  "saturation": 4.0,
+  "shadow_hue": 198.0,
+  "shadow_tint": 26.0,
+  "highlight_hue": 40.0,
+  "highlight_tint": 18.0,
+  "fade": 0,
+  "strength": 100
+ },
+ "trims": {},
+ "created": "",
+ "updated": "",
+ "engine": 4
+}

@@ -10,7 +10,7 @@ The named looks for your reels. Say the name to use one: "make this **Fast Cut**
 
 **Skins.** Fast Cut comes in two skins: **Dark** (SF Pro type, dark split-screen panels, white cards, yellow keywords) and **Brand** (your brand's colours, fonts, caption style and grade, from `brands/<slug>/brand.json`). Personal, talking-to-camera content gets the Dark skin; anything for a brand gets the Brand skin. You can also name it: "Fast Cut, Brand skin".
 
-Sample contact sheets of each style and skin, made from your own footage: `.venv/bin/python styles/make_samples.py --footage "<shoot>/Raw" --out "<shoot>/Style Tests/Samples"` (or `demo/run_samples.py` for the demo shoot).
+Sample contact sheets of each style and skin, made from your own footage: `.venv/bin/python styles/make_samples.py --footage "<project>" --out "<content>/Videos/<project>/Style Tests/Samples"` (or `demo/run_samples.py` for the demo project).
 
 `styles/README.md` lists every file and command. Reel covers for any style: `styles/cover.py`.
 
@@ -69,13 +69,13 @@ Sample contact sheets of each style and skin, made from your own footage: `.venv
 
 ### How to make one (for Claude)
 1. Read the brand (`brands/<slug>/BRAND.md`, `brand.json`), `guides/storytelling.md` and the house rules. Find the talking clip and the B-roll in the Footage Log.
-2. Copy `styles/fastcut/example.py` to the shoot's work folder or a new script, and write the reel by hand:
+2. Copy `styles/fastcut/example.py` to the project's work folder or a new script, and write the reel by hand:
    - the **edit**: `fc.Edit([fc.piece(talk, a, b), ...], tail=2.5)`. Take phrase cut points from the sound, never inside a word: `words.cut_points()` (see `make_edit()`), or `reelkit.phrase(clip, "first words", "last words")`. Voice over B-roll: `fc.piece(broll, t, t + d, audio=(talk, a))`.
    - the **scenes**, in order, each starting on a caption start (`reel.caption_starts()`): `reel.split()`, `reel.full()`, `reel.punch()`, `reel.broll()`, `reel.tag()`, `reel.card()`, `reel.card_split()`, `reel.graphic()`, `reel.end()`. Graphics are in `styles/fastcut/graphics.py` (`Hook`, `ListPanel`, `Checklist`, `StatCard`, `BigNumber`, `Compare`, `Slam`, `Mosaic`, `EndCard`); rows tick and numbers count at the moment the word is said (`reel.word_time("880")`).
    - **effects** (the effects library), where they land on something said: `EFFECTS = ["spotlight@stronger", ("checklist", 12.0, 17.5)]` in reel time. The engine draws the scenes, puts the effects on, then the captions. `.claude/skills/effects` says when each fits.
 3. `--plan` lists the scenes, rhythm notes and any on-screen text nobody said. `--sheet` draws one frame per scene in under a minute. Check it, fix, then run the full render (about 40 s per 20 s of reel). `--mux` redoes only the sound.
 4. Run the sound-effects pass on the render (`sound/README.md`), using `work/<name>/sfx_events.json`.
-5. The video lands in `<shoot>/Style Tests/<name>_vN.mp4` (never over an existing file) with its sound and effects maps; the build record stays in the work folder. Open it in Video Review. Apply notes as a new version, and move it to `Finished/` once approved (`guides/after-approval.md`).
+5. The video lands in the project's `Style Tests/<name>_vN.mp4` (never over an existing file) with its sound and effects maps; the build record stays in the work folder. Open it in Video Review. Apply notes as a new version, and move it to `Finished/` once approved (`guides/after-approval.md`).
 
 ---
 
@@ -91,7 +91,7 @@ The look: a talking head with B-roll, a white title box at the start, white word
 
 ### How to make one (for Claude)
 1. Copy `styles/talking-head/example_reel.py` and write the recipe: the phrases in order (`rk.phrase(talk, "first words", "last words")`), one segment each, the talking head alternating zooms (`rk.jump_cuts()` does this), B-roll over a phrase (`rk.cam()`, `rk.pov()`), the title box (`rk.title()`), labels or a stats card where they help.
-2. Run it. The reel goes to `<shoot>/Style Tests/<name>_vN.mp4` with its words file, maps and build record.
+2. Run it. The reel goes to the project's `Style Tests/<name>_vN.mp4` with its words file, maps and build record.
 3. Run `verify.py` on it. Fix any clipped or missing word before anyone watches it.
 4. Sound-effects pass, then Video Review.
 
@@ -111,9 +111,9 @@ The look: bright and airy with a slight warmth (the brand's grade), first-person
 - **People and keep-outs:** anyone clearly visible has said yes; check the brand's `keep_out` list.
 
 ### How to make one (for Claude)
-1. Look at the clips (contact sheets) and read their transcripts. Start from `styles/hands-on/example-spec.json`, or `build_reel.py --starter "<shoot>"` for a spec built from the clips.
+1. Look at the clips (contact sheets) and read their transcripts. Start from `styles/hands-on/example-spec.json`, or `build_reel.py --starter "<project>"` for a spec built from the clips.
 2. Write the spec (`styles/hands-on/SPEC.md` has every field): segments in story order, 2–5 s each, the hook, captions, tags, a counter only for a real number, the end card.
-3. Build: `.venv/bin/python styles/hands-on/build_reel.py <spec.json>`. It writes `<shoot>/Style Tests/<name>_vN.mp4`, the words file, the maps and the build record.
+3. Build: `.venv/bin/python styles/hands-on/build_reel.py <spec.json>`. It writes the project's `Style Tests/<name>_vN.mp4`, the words file, the maps and the build record.
 4. Check a contact sheet of the export and re-transcribe it if anything is said. Sound-effects pass, then Video Review.
 
 ---

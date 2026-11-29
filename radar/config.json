@@ -1,0 +1,30 @@
+{
+  "about": "How the Radar scores a reel. The weights are Claude's, chosen to follow the order Instagram has stated (watch time, likes per reach, sends per reach); Instagram publishes no weights. Change them here and reload the Radar page. See radar/README.md. breakdown_for: the brand a breakdown's remake is written for; empty = your default brand's name.",
+  "weights": {
+    "outlier": 35,
+    "speed": 25,
+    "sends": 20,
+    "likes": 10,
+    "comments": 10
+  },
+  "full_marks": {
+    "outlier_x": 10,
+    "pace_from": 2,
+    "pace_x": 20,
+    "send_rate": 0.01,
+    "like_rate": 0.05,
+    "comment_rate": 0.01
+  },
+  "window_days": 21,
+  "settled_days": 3,
+  "settle_hours": 72,
+  "baseline_days": 120,
+  "every_hours": 12,
+  "detail_top": 10,
+  "detail_min_score": 20,
+  "detail_fresh_hours": 24,
+  "max_accounts": 40,
+  "breakdown_min_score": 35,
+  "breakdown_per_run": 2,
+  "breakdown_for": ""
+}

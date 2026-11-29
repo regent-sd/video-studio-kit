@@ -14,7 +14,8 @@
       --brand SLUG        which brand for --skin brand (default: studio.json's default_brand)
       --grade none|camera|pov    a light colour grade, for camera originals
       --cx PX --zoom Z    where to crop a horizontal source (default: follow the face)
-      --out FILE          default: <shoot>/Style Tests/<name>_<effects>_vN.mp4 (never overwrites)
+      --out FILE          default: the video project's Style Tests/<name>_<effects>_vN.mp4 (never overwrites;
+                          a camera original's project is the one it was filmed for, else its day's)
   python3 fx.py sheet <video> <effect>@<when> ... [--times 1.2 3.4]   a contact sheet instead of a video (fast check)
   python3 fx.py prep <video> [--from S --to E ...]                     cutout, face and words only
   python3 fx.py commands                                               a slash command per effect (/spotlight, /orbit...)
@@ -38,15 +39,27 @@ def build_specs(subj, specs, sets):
 
 
 def default_out(src, names):
-    """<shoot>/Style Tests/<name>_<effects>_vN.mp4 for a video in the content folder, else beside the video."""
+    """<project>/Style Tests/<name>_<effects>_vN.mp4 for a video in the homes (styles/stylekit/paths.py: a video in
+    Videos/<project>/ goes to that project; a camera original in Footage/ to the project it was filmed for, else
+    the one named for its day), else beside the video. The version number counts the project's Latest/, Older
+    Versions/ and Finished/ too, so a moved version is never reused."""
     src = os.path.abspath(src)
     stem = os.path.splitext(os.path.basename(src))[0]
     tag = "+".join(names)
-    folder = os.path.dirname(src)
-    if core.CONTENT and src.startswith(os.path.abspath(core.CONTENT) + os.sep):
-        shoot = os.path.relpath(src, core.CONTENT).split(os.sep)[0]
-        folder = os.path.join(core.CONTENT, shoot, "Style Tests")
+    folder, P = os.path.dirname(src), None
+    try:
+        styles = os.path.join(core.STUDIO, "styles")
+        if styles not in sys.path:
+            sys.path.insert(0, styles)
+        from stylekit import paths as P
+        sd = P.shoot_of(src)
+        if sd is not None:
+            folder = str(P.project_folder(sd) / "Style Tests")
+    except Exception as e:   # no content folder set up, or a file outside it: beside the video
+        core.log(f"output beside the video ({str(e).splitlines()[0] if str(e) else type(e).__name__})") if P is None else None
     os.makedirs(folder, exist_ok=True)
+    if P is not None:
+        return str(P.next_version(folder, f"{stem}_{tag}"))
     v = 1
     while True:
         p = os.path.join(folder, f"{stem}_{tag}_v{v}.mp4")

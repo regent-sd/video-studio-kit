@@ -24,8 +24,21 @@ Ask, then copy `studio.example.json` to `studio.json` and fill in:
 - Where their videos should live (`content_root`). Suggest `~/Movies/Video Studio`. A Google Drive or Dropbox folder works too; iCloud-synced Documents doesn't (big files get evicted mid-build).
 - Sound and music library folders (defaults are fine).
 - Asset Library: do they have a folder of photos, logos and print pieces they'd like searchable? If yes, add it to `asset_roots` (set up later with `assets/README.md`).
+- **Homes**: will they make videos for more than one brand that should be kept apart (a business and a personal channel, say, or a client's brand on its own drive)? Most people have one, and then there's nothing to set: the content folder is the one home. If they want several, add `homes` to `studio.json`, one per group of brands, each in its own folder inside the content folder, and set `default_home`:
+  `"homes": [{"key": "work", "name": "Work", "root": "Work", "brands": ["my-brand"]}, {"key": "personal", "name": "Personal", "root": "Personal", "brands": []}], "default_home": "work"`. Brands are folder names in `brands/` (add the slug after step 5 if it's new).
+- **Versions**: when a new version of a video is made, how many should be kept? Every one (`keep_versions` 0, the default), or the newest and the one before it (`2`), and so on. Older ones go to the Trash, never deleted outright; approved and posted videos are always kept.
 
-Make the content folder with `Footage Log/` and `_To Delete/` inside it.
+Then make the folders: `.venv/bin/python -I library/homes.py make` (or `python3 -I library/homes.py make` if the environment isn't made yet). Every home gets the same layout (`library/README.md`):
+
+```
+<home>/Footage/<YYYY>/<YYYY-MM-DD>/<camera>/   camera originals, by the day filmed
+<home>/Videos/<project>/                       each video project: Latest/, Finished/, Style Tests/, Older Versions/
+<home>/Footage Log/                            the log, the tracker, the cards and transcripts
+```
+
+`python3 -I library/homes.py` shows the homes and their folders; check it looks right.
+
+**Already have a content folder from an older kit** (shoot folders like `2026-03-14 Kitchen Remodel/Raw/Camera/`)? `homes.py` lists them. Offer to move them: `.venv/bin/python -I library/move_to_homes.py plan` prints every move (nothing moves yet); show the summary and the notes, and after their OK, `apply`, then `verify`. Nothing is deleted, and `undo` puts everything back.
 
 ## 4. House rules
 
@@ -51,8 +64,15 @@ Run the brand interview (`setup/BRAND-SETUP.md`, or the `set-up-brand` skill). I
 
 ## 8. Try it: the demo
 
-`demo/README.md`: offer to download the free stock demo clips (say the total size and that each site's license applies), make the demo narration, and render the style samples and effect previews. Then open the Studio page (`.claude/launch.json` → `video-review`, then `/studio`) and show them where the samples are.
+`demo/README.md`: offer to download the free stock demo clips (say the total size and that each site's license applies), make the demo narration, and render the style samples and effect previews. The clips land as footage of today in the default home (`Footage/<YYYY>/<today>/Camera`, `POV`, `Phone`, `Screen`) and the samples in the project `Videos/<today> Demo Shoot/Style Tests/`. Then open the Studio page (`.claude/launch.json` → `video-review`, then `/studio`) and show them where the samples are.
 
-## 9. Wrap up
+## 9. Extras (all optional; offer each in one line)
+
+- **The Mac app**: `mac-app/build.sh --open` builds Video Studio for Mac and puts it in `~/Applications` (`mac-app/README.md`). Needs the Command Line Tools.
+- **Log footage**: if they film in D-Log M or Apple Log, tell them where to download the camera maker's LUT so the Grade page can convert it (`grade/inputs/README.md`). Don't download it for them.
+- **Radar**: if they want to follow reels breaking out in accounts they watch, show them `radar/README.md` (it reads only their own signed-in Chrome, and only accounts they add).
+- **A second Mac**: `setup/TWO-MACS.md`, only if they ask; it needs their own private repo.
+
+## 10. Wrap up
 
 Run `setup/doctor.py` again and list anything still missing with its fix. Then tell them the three phrases to start with: **"log new footage"**, **"start a new edit"** (or the Studio page's Start a new edit), and **"open the studio"**. `guides/what-to-say.md` has the rest.

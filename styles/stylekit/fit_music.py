@@ -26,6 +26,8 @@ GAP = 0.6                     # breath between tracks
 XFADE = 0.25                  # crossfade at a cut
 KEEP_HEAD, KEEP_TAIL = 4.0, 8.0   # never cut inside the first / last seconds of a track
 EARLY, LATE = 1.0, 0.3        # the track may end this much before / after the video ends
+MIN_JUMP = 0.5                # the shortest cut or repeat, in seconds
+SETTLE = 1.0                  # after a cut, up to this much over is faded at the end rather than cut again
 
 
 def load(path, start=0.0):
@@ -138,12 +140,18 @@ def refine(x, s, t):
 
 
 def splice(x, s, t):
-    """x[:s] then x[t:], equal-power crossfade centred on the cut."""
+    """x[:s] then x[t:], crossfade centred on the cut. Equal power for unrelated sides; where the two sides are alike
+    (a good match is), the fade is scaled back so the level stays the same instead of rising up to 3 dB (several
+    near-identical splices at one spot used to stack into a bump of 10 dB or more)."""
     h = int(XFADE * SR / 2)
     if s - h < 0 or t + h > len(x) or t - h < 0:
         return np.vstack([x[:s], x[t:]])
     ramp = np.linspace(0, np.pi / 2, 2 * h)[:, None]
-    mid = x[s - h:s + h] * np.cos(ramp) + x[t - h:t + h] * np.sin(ramp)
+    a, b = x[s - h:s + h], x[t - h:t + h]
+    ga, gb = np.cos(ramp), np.sin(ramp)
+    ea, eb = float((a ** 2).sum()), float((b ** 2).sum())
+    c = float((a * b).sum()) / np.sqrt(ea * eb) if ea > 0 and eb > 0 else 0.0     # how alike the sides are, -1..1
+    mid = (a * ga + b * gb) / np.sqrt(1 + 2 * max(c, 0.0) * ga * gb)
     return np.vstack([x[:s - h], mid, x[t + h:]])
 
 
@@ -155,16 +163,23 @@ def fit(x, need, name):
     if need > 1.5 * len(x) / SR:
         print(f"  warning: {name} ({len(x) / SR:.0f}s) has to repeat to fill {need:.0f}s; "
               f"add another track so it doesn't loop")
-    for _ in range(8):
+    for n_cut in range(8):
         have = len(x) / SR
         diff = have - need          # > 0: too long, cut; < 0: too short, jump back
         if -EARLY <= diff <= LATE:
+            return x
+        if n_cut and 0 < diff <= SETTLE:
+            # after a cut, a little over is better than a second splice for the sake of a beat: the last moment of
+            # the ring-out fades under the video's end instead
+            print(f"  {name}: ends {diff:.2f}s past the video after the cut; its last moment fades out")
             return x
         F = features(x)
         nf = len(F)
         i_lo, i_hi = int(KEEP_HEAD * SR / HOP), nf - int(KEEP_TAIL * SR / HOP)
         if diff > 0:
-            r_lo, r_hi = int((diff - LATE) * SR / HOP), int((diff + EARLY) * SR / HOP)
+            # never a jump shorter than half a second: a tiny one lands on almost the same audio, gains nothing and
+            # stacks crossfades on one spot; the fit then ends up to half a second early, within EARLY
+            r_lo, r_hi = max(int((diff - LATE) * SR / HOP), int(MIN_JUMP * SR / HOP)), int((diff + EARLY) * SR / HOP)
         else:
             body = (i_hi - i_lo) * HOP / SR
             add = min(-diff, 0.8 * body)

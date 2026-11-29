@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
-PAGES = ["review/studio.html", "review/library.html"]
+PAGES = ["review/studio.html", "review/library.html", "grade/page.html", "radar/page.html"]
 SCOPED = ["assets/browser/page.html"]
 START, END = "<!-- studio-theme:start -->", "<!-- studio-theme:end -->"
 FONTS = ('<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500'

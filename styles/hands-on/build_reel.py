@@ -6,16 +6,18 @@ sound and any voice with a music bed you picked, and keeps the build record.
     .venv/bin/python styles/hands-on/build_reel.py <spec.json> [--shoot "<shoot>"] [--music TRACK] [--out FILE]
     .venv/bin/python styles/hands-on/build_reel.py --starter "<shoot or folder>" [--brand SLUG] > my-spec.json
 
-It writes <shoot>/Style Tests/<name>_vN.mp4 (never over an existing file), <video>.words.txt, the build record in
+It writes <project>/Style Tests/<name>_vN.mp4 (never over an existing file), <video>.words.txt, the build record in
 its work folder (work/<name>/) and the sound-effect moments (work/<name>/sfx_events.json). SPEC.md describes every
 field; example-spec.json is a full example for the demo shoot.
 
 Spec fields, in short:
   name           file name stem for the video
-  shoot          the shoot folder ("2026-03-14 Kitchen Remodel"; a title alone, "Demo Shoot", finds the newest
-                 shoot with that title). Clip paths are looked for in its Raw/ folders.
+  shoot          the video project ("2026-03-14 Kitchen Remodel"; a title alone, "Demo Shoot", finds the newest
+                 project with that title). Clips are looked for in its footage, then in every Footage folder.
   brand          brands/<slug> (default: the default brand): colours, fonts, logo, end line, grade
-  sources        {alias: {"path": "<clip>", "camera": "pov"|"cam", "grade": "window"|"none"|<look>}}
+  sources        {alias: {"path": "<clip>", "camera": "pov"|"cam", "grade": "window"|"none"|<look>|"look:<name>"}}
+  grade          "look:<name>": a look saved on the Grade page (grade/README.md) for every source that doesn't
+                 name its own grade, with each clip's camera conversion (D-Log M, Apple Log, HDR) and camera trim
   source         one clip for every segment, instead of sources
   caption_style  "block" (brand block) or "plain" (white with a shadow); default: the brand's
   music_file     a track you picked (music library or a path); "file@12.5" starts 12.5 s in; a list plays in order.
@@ -55,10 +57,23 @@ def run(cmd):
     media.ff(cmd)
 
 
-def grade_for(spec_brand, src):
-    """The brand's look (brand.json "grade": warm, neutral or cool) for this source."""
+def look_grade(name, clip):
+    """A look saved on the Grade page ("look:<name>"): that look's LUT with this clip's camera conversion and
+    camera trim, on the clip as filmed. Output is Rec.709 (grade/engine.py)."""
+    kit = str(HERE.parent.parent)
+    if os.path.join(kit, "grade") not in sys.path:
+        sys.path.insert(0, os.path.join(kit, "grade"))
+    import engine as grade_engine
+    return grade_engine.look_filter(name, clip)
+
+
+def grade_for(spec_brand, src, default=None):
+    """The brand's look (brand.json "grade": warm, neutral or cool) for this source, or a saved look
+    ("look:<name>", on the source or as the spec's default grade)."""
     look = spec_brand.b.get("grade", "warm")
-    g = src.get("grade")
+    g = src.get("grade") or (default if str(default or "").startswith("look:") else None)
+    if str(g or "").startswith("look:"):
+        return look_grade(g[5:].strip(), src["path"])
     if g == "none":
         return "null"
     if g and g not in ("window", "pov", "cam"):
@@ -113,6 +128,8 @@ def subtitle_events(ws, t0, dur, offset, fixes, max_chars=22):
 
 
 def resolve_shoot(spec, override=None):
+    """The spec's project folder (library/homes.py): by name, by title alone, or a path. A project that has no
+    folder yet is fine as long as its clips can be found (its videos go in a new Videos/<name>/)."""
     s = override or spec.get("shoot")
     if not s:
         return None
@@ -120,10 +137,12 @@ def resolve_shoot(spec, override=None):
     if p.exists():
         return p
     root = paths.content_root()
-    hits = sorted(root.glob(f"* {s}")) if root.exists() else []
-    if hits:
+    hits = sorted(d for d in root.glob(f"* {s}") if (d / "Raw").is_dir()) if root.exists() else []
+    if hits:                                                      # an old-layout shoot by its title
         return hits[-1]
-    raise SystemExit(f"No shoot folder '{s}' in {root}.")
+    if paths.H.is_project_dir(p):
+        return p
+    raise SystemExit(f"No project '{s}' in {root} (library/homes.py).")
 
 
 def said(src_path, words_pair):
@@ -178,7 +197,7 @@ def main(spec_path, out=None, shoot_override=None, music=None):
         hold = seg.get("hold", 0)
         n = int(round((span / speed + hold) * FPS))      # whole frames, so the timeline never drifts
         dur = n / FPS - hold
-        grade = grade_for(br, src)
+        grade = grade_for(br, src, spec.get("grade"))
         retime = f",setpts=(PTS-STARTPTS)/{speed}" if speed != 1 else ""
         tail = f",tpad=stop_mode=clone:stop_duration={hold + 1}" if hold else ",tpad=stop_mode=clone:stop_duration=1"
         cmd = ["-ss", f"{seg['a']}", "-t", f"{span + 0.5}", "-i", src["path"]]
@@ -339,7 +358,7 @@ def starter(footage, brand=None, seconds=14.0):
         d = media.probe(c)["duration"]
         if d < 1.0:
             continue
-        rel = str(c.relative_to(shoot / "Raw")) if shoot else str(c)
+        rel = paths.clip_ref(c)
         cam = "pov" if any(p.lower() in ("pov", "glasses") for p in c.parts) else "cam"
         srcs[alias] = {"path": rel, "camera": cam}
         a = round(max(0.0, min(d * 0.3, d - per - 0.1)), 2)
@@ -355,7 +374,8 @@ def starter(footage, brand=None, seconds=14.0):
     segs[-1]["hold"] = 2.6
     spec = {"name": paths.safe_name(f"{(shoot or folder).name}_HandsOn"),
             "notes": "Starter spec: rewrite the hook, captions and tag from what the footage shows (these are placeholders).",
-            "shoot": str(shoot) if shoot else None, "brand": brand, "sources": srcs, "music_level": 0.30,
+            "shoot": (shoot.name if paths.H.is_project_dir(shoot) else str(shoot)) if shoot else None,
+            "brand": brand, "sources": srcs, "music_level": 0.30,
             "segments": segs, "fx": [{"type": "endcard", "lines": "Made by hand", "start": -2.5}]}
     return {k: v for k, v in spec.items() if v is not None}
 

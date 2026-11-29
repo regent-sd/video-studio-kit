@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grade · Video Studio</title>
+<!-- studio-theme:start -->
+<!-- copied from review/theme/ by review/theme/apply.py: change kit.css or kit.js there, then run it -->
+<script>
+// The Studio look: light or dark, the page menu and the switch. Runs in <head>, before the page paints.
+// The choice is kept per Mac under videoStudio.theme (the same key as the Video Review editor); with none saved,
+// the page follows the Mac's own setting. Edit here, then run: .venv/bin/python -I review/theme/apply.py
+(function () {
+  var KEY = 'videoStudio.theme', d = document.documentElement;
+  var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  function saved() { try { var t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : null; } catch (e) { return null; } }
+  d.dataset.theme = saved() || (mq && mq.matches ? 'dark' : 'light');
+  var NAV = [
+    ['Studio', '/studio', 'M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5'],
+    ['Review', '/', 'M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4'],
+    ['Footage', '/library', 'M3 8h18v12H3zM6 5h12M8 2h8'],
+    ['Grade', '/grade', 'M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18zM12 3v18M12 8h6M12 12h8.5M12 16h6'],
+    ['Radar', '/radar', 'M12 12l6-6M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5'],
+    ['Assets', '/assets', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01']
+  ];
+  var SUN = 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4';
+  var MOON = 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z';
+  function icon(p) { return '<svg class="vs-i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>'; }
+  window.studioSetTheme = function (t, save) {
+    d.dataset.theme = t;
+    if (save) { try { localStorage.setItem(KEY, t); } catch (e) { /* private window */ } }
+    var bs = document.querySelectorAll('.themetog button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-set') === t));
+    try { window.dispatchEvent(new CustomEvent('studio-theme', { detail: t })); } catch (e) { /* old browser */ }
+  };
+  function build() {
+    var navs = document.querySelectorAll('.pagenav');
+    for (var i = 0; i < navs.length; i++) {
+      var here = navs[i].getAttribute('data-page');
+      navs[i].innerHTML = NAV.map(function (x) {
+        return '<a href="' + x[1] + '" title="' + x[0] + '"' + (x[0] === here ? ' class="on" aria-current="page"' : '') + '>' + icon(x[2]) + '<span>' + x[0] + '</span></a>';
+      }).join('');
+    }
+    var togs = document.querySelectorAll('.themetog');
+    for (var j = 0; j < togs.length; j++) {
+      togs[j].innerHTML = '<button type="button" data-set="light" aria-label="Light theme" title="Light">' + icon(SUN) + '</button>'
+        + '<button type="button" data-set="dark" aria-label="Dark theme" title="Dark">' + icon(MOON) + '</button>';
+      togs[j].addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) window.studioSetTheme(b.getAttribute('data-set'), true); });
+    }
+    window.studioSetTheme(d.dataset.theme, false);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  if (mq && mq.addEventListener) mq.addEventListener('change', function (e) { if (!saved()) window.studioSetTheme(e.matches ? 'dark' : 'light', false); });
+  // another window switched (the Mac app keeps several open): follow it
+  window.addEventListener('storage', function (e) { if (e.key === KEY && (e.newValue === 'light' || e.newValue === 'dark')) window.studioSetTheme(e.newValue, false); });
+})();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* The Studio look: colours for light and dark, the top bar, the page menu and the light/dark switch.
+   The same values as review/editor.html. Edit here, then run: .venv/bin/python -I review/theme/apply.py */
+:root {
+  --bg: #ebe9ee; --panel: #ffffff; --panel-2: #f5f4f7; --panel-3: #eceaf0; --input: #ffffff;
+  --line: rgba(24,20,40,.08); --line-strong: rgba(24,20,40,.16);
+  --text: #16151b; --muted: #5c5a67; --faint: #6b6976;
+  --acc: #6a4fd6; --acc-ink: #ffffff; --acc-ink-soft: rgba(255,255,255,.22); --acc-soft: rgba(106,79,214,.11); --acc-text: #5a3fc6; --acc-line: rgba(106,79,214,.38);
+  --pink: #c42f70; --pink-ink: #ffffff; --pink-soft: rgba(196,47,112,.10); --pink-text: #ac2760;
+  --green: #1f8a55; --green-ink: #ffffff; --green-soft: rgba(31,138,85,.10); --green-text: #1a7a4b;
+  --warn: #8a5a00; --warn-weak: rgba(224,179,65,.22); --star: #b97a00;
+  --info: #2a62b8; --info-weak: rgba(42,98,184,.10);
+  --err: #b3261e; --err-weak: rgba(179,38,30,.08);
+  --shadow: 0 1px 2px rgba(30,25,50,.06); --pop-shadow: 0 14px 44px rgba(30,25,60,.18);
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #0a0a0c; --panel: #141417; --panel-2: #1b1b1f; --panel-3: #26262c; --input: #0f0f12;
+  --line: rgba(255,255,255,.07); --line-strong: rgba(255,255,255,.14);
+  --text: #f3f2f5; --muted: #a6a5b0; --faint: #8b8a95;
+  --acc: #b9a5f7; --acc-ink: #16101f; --acc-ink-soft: rgba(22,16,31,.16); --acc-soft: rgba(185,165,247,.16); --acc-text: #cbbbfa; --acc-line: rgba(185,165,247,.38);
+  --pink: #f16fa8; --pink-ink: #2b0a1a; --pink-soft: rgba(241,111,168,.15); --pink-text: #f59ac2;
+  --green: #6ed3a0; --green-ink: #06210f; --green-soft: rgba(110,211,160,.13); --green-text: #86ddb0;
+  --warn: #e8c07a; --warn-weak: rgba(224,179,65,.16); --star: #e8b84a;
+  --info: #93b6f2; --info-weak: rgba(110,150,230,.16);
+  --err: #ff8a80; --err-weak: rgba(255,138,128,.12);
+  --shadow: none; --pop-shadow: 0 16px 50px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+/* the names the older pages use, pointed at the colours above */
+:root {
+  --accent: var(--acc); --accent-bright: var(--acc); --accent-ink: var(--acc-ink); --accent-weak: var(--acc-soft); --accent-line: var(--acc-line);
+  --done: var(--green-text); --done-weak: var(--green-soft);
+  --panel-hover: var(--panel-2); --line-soft: var(--line); --code-bg: var(--panel-2);
+}
+/* --- components --- */
+::selection { background: var(--acc-soft); }
+.vs-i { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.vs-top { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  font-family: var(--sans); font-size: 13px; line-height: 1.4; }
+.vs-left, .vs-right { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.vs-right { justify-content: flex-end; gap: 8px; }
+.vs-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; letter-spacing: -.01em; color: var(--text); text-decoration: none; white-space: nowrap; }
+.vs-logo { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: var(--acc-soft); color: var(--acc-text); flex: none; }
+.vs-crumb { color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pagenav { flex: none; display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.pagenav a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px; color: var(--muted); font-size: 12.5px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.pagenav a:hover { color: var(--text); background: var(--panel-2); }
+.pagenav a.on { background: var(--acc-soft); color: var(--acc-text); font-weight: 650; }
+.themetog { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); flex: none; }
+.themetog button { width: 32px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--faint); padding: 0; cursor: pointer; }
+.themetog button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); }
+.vs-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 13px; background: var(--panel); border: 1px solid var(--line); }
+.vs-tabs a, .vs-tabs button { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent;
+  color: var(--muted); font: 600 12.5px var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.vs-tabs a:hover, .vs-tabs button:hover { color: var(--text); background: var(--panel-2); }
+.vs-tabs a.on, .vs-tabs button.on { background: var(--acc-soft); color: var(--acc-text); }
+.vs-tabs .count { color: var(--faint); font-size: 11px; font-weight: 700; margin-left: 0; }
+.vs-tabs .on .count { color: var(--acc-text); }
+.vs-sub { display: flex; justify-content: center; padding: 0 12px 8px; }
+.vs-meta { color: var(--faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) { .pagenav a span { display: none; } .pagenav a { padding: 0 9px; } }
+@media (max-width: 720px) {
+  .vs-left, .vs-right { flex: 1 1 auto; }
+  .vs-brand .bt { display: none; }
+  .vs-sub { justify-content: flex-start; overflow-x: auto; }
+}
+</style>
+<!-- studio-theme:end -->
+<style>
+/* every colour but the picture area comes from the Studio look (review/theme); the picture area stays neutral grey
+   in light and dark, so colours aren't judged against the page colour */
+:root { --stage: #2a2a2c; --stage-2: #333336; --stage-line: #46464a; --stage-text: #d9d9dc; --stage-muted: #9a9aa0; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+  font: 14px/1.45 var(--sans); -webkit-font-smoothing: antialiased; }
+button, select, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--accent); }
+.muted { color: var(--muted); } .small { font-size: 12.5px; }
+
+.spacer { flex: 1; }
+.ghost { border: 1px solid var(--line-strong); background: var(--panel); border-radius: 10px; padding: 6px 12px; font-weight: 600; text-decoration: none; color: var(--text); }
+.ghost:hover { background: var(--panel-2); }
+.ghost:disabled { opacity: .5; cursor: default; }
+.primary { background: var(--accent); border: 1px solid var(--accent); color: var(--accent-ink); font-weight: 650; border-radius: 10px; padding: 6px 14px; }
+.primary:hover { filter: brightness(1.06); }
+.primary:disabled { opacity: .55; cursor: default; }
+
+.app { display: grid; grid-template-columns: 1fr 360px; gap: 10px; padding: 0 10px 10px; height: calc(100vh - 62px); }
+.stage { background: var(--stage); color: var(--stage-text); display: flex; flex-direction: column; min-width: 0; border-radius: 18px; overflow: hidden; }
+.stagebar { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--stage-line); flex-wrap: wrap; }
+.stagebar .btn { background: var(--stage-2); border: 1px solid var(--stage-line); color: var(--stage-text); border-radius: 10px; padding: 5px 11px; }
+.stagebar .btn:hover { border-color: #66666c; }
+.seg { display: inline-flex; border: 1px solid var(--stage-line); border-radius: 10px; overflow: hidden; }
+.seg button { background: var(--stage-2); border: 0; color: var(--stage-muted); padding: 5px 11px; }
+.seg button + button { border-left: 1px solid var(--stage-line); }
+.seg button.on { background: #4a4a4f; color: #fff; }
+.hint { color: var(--stage-muted); font-size: 12.5px; }
+.shots { flex: 1; display: flex; gap: 14px; padding: 14px; overflow: auto; align-items: flex-start; }
+.empty { margin: auto; text-align: center; color: var(--stage-muted); max-width: 420px; }
+.empty b { color: var(--stage-text); font-size: 17px; display: block; margin-bottom: 6px; }
+.shot { flex: 1 1 0; min-width: 230px; display: flex; flex-direction: column; gap: 7px; border-radius: 14px; padding: 8px;
+  border: 1px solid transparent; }
+.shot.sel { border-color: #6a6a70; background: #303033; }
+.shot .top { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.shot .top select { background: var(--stage-2); border: 1px solid var(--stage-line); color: var(--stage-text); border-radius: 6px; padding: 2px 4px; font-size: 12.5px; max-width: 150px; }
+.shot .name { font-size: 12px; color: var(--stage-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.shot .x { margin-left: auto; background: none; border: 0; color: var(--stage-muted); font-size: 18px; line-height: 1; padding: 0 4px; }
+.shot .x:hover { color: #fff; }
+.guess { font-size: 11.5px; color: #e0b341; }
+.view { position: relative; display: flex; justify-content: center; background: #1f1f21; border-radius: 6px; min-height: 160px; }
+.view canvas { display: block; max-width: 100%; max-height: calc(100vh - 290px); width: auto; height: auto; cursor: ew-resize; border-radius: 4px; }
+.view .tag { position: absolute; top: 8px; font-size: 11px; background: rgba(0,0,0,.55); color: #fff; padding: 1px 7px; border-radius: 9px; pointer-events: none; }
+.view .busy { position: absolute; inset: 0; display: grid; place-items: center; color: var(--stage-muted); font-size: 13px; pointer-events: none; }
+.scrub { display: flex; gap: 8px; align-items: center; }
+.scrub input { flex: 1; accent-color: #bdbdc4; }
+.scrub span { font: 12px var(--mono); color: var(--stage-muted); min-width: 48px; text-align: right; }
+.shot .foot { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12px; color: var(--stage-muted); }
+.shot .foot button { background: var(--stage-2); border: 1px solid var(--stage-line); color: var(--stage-text); border-radius: 6px; padding: 3px 9px; font-size: 12px; }
+.err { color: #ff8f84; font-size: 12.5px; }
+
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 18px; overflow-y: auto; padding: 16px 16px 60px; }
+.panel h2 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 650; margin: 20px 0 8px; }
+.panel h2:first-child { margin-top: 0; }
+.row { display: flex; gap: 8px; align-items: center; }
+.row + .row { margin-top: 8px; }
+.panel select, .panel input[type=text], .panel input[type=number] { border: 1px solid var(--line-strong); border-radius: 9px; padding: 5px 8px; background: var(--input); }
+.panel input[type=text] { flex: 1; min-width: 0; }
+.badge { font-size: 11.5px; padding: 1px 8px; border-radius: 9px; background: var(--panel-2); color: var(--muted); white-space: nowrap; }
+.badge.ok { background: var(--done-weak); color: var(--done); }
+.badge.rev { background: var(--warn-weak); color: var(--warn); }
+.badge.dirty { background: var(--accent-weak); color: var(--accent); }
+.editing { display: flex; flex-wrap: wrap; gap: 4px; }
+.editing button { border: 1px solid var(--line); background: var(--panel-2); border-radius: 99px; padding: 3px 11px; font-size: 12.5px; color: var(--muted); }
+.editing button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.editing button .n { opacity: .75; margin-left: 3px; }
+.ctl { display: grid; grid-template-columns: 112px 1fr 52px; gap: 8px; align-items: center; margin: 4px 0; }
+.ctl label { font-size: 13px; color: var(--text); cursor: default; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ctl label:hover { color: var(--accent); }
+.ctl.off { opacity: .35; pointer-events: none; }
+.ctl.changed label { font-weight: 650; }
+.ctl input[type=range] { width: 100%; accent-color: var(--accent); }
+.ctl input[type=number] { width: 52px; padding: 2px 4px; font-size: 12.5px; text-align: right; border: 1px solid var(--line-strong); border-radius: 7px; background: var(--input); }
+.ctl.track input[type=range] { -webkit-appearance: none; appearance: none; height: 8px; border-radius: 4px; }
+.ctl.track input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #fff; border: 2px solid #555; }
+.scopes { display: grid; grid-template-columns: 1fr 120px; gap: 8px; }
+.scopes canvas { width: 100%; background: #18181a; border-radius: 10px; display: block; }
+.stats { font: 12px var(--mono); color: var(--muted); margin-top: 6px; }
+.stats b { color: var(--err); font-weight: 600; }
+.files { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; padding-left: 18px; }
+.note { font-size: 12.5px; color: var(--muted); margin: 6px 0 0; }
+.renders video { width: 100%; border-radius: 6px; margin-top: 8px; background: #000; max-height: 360px; }
+.modal { position: fixed; inset: 0; background: rgba(20, 18, 15, .45); display: grid; place-items: center; z-index: 20; }
+.sheet { background: var(--panel); border-radius: 18px; width: min(760px, 94vw); max-height: 84vh; display: flex; flex-direction: column; box-shadow: var(--pop-shadow); border: 1px solid var(--line); }
+.sheet .head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: center; }
+.sheet .head input { flex: 1; border: 1px solid var(--line-strong); border-radius: 10px; padding: 7px 10px; background: var(--input); }
+.sheet .list { overflow-y: auto; padding: 6px 8px 12px; }
+.sheet .grp { font-size: 11.5px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); margin: 12px 8px 4px; font-weight: 650; }
+.pick { display: grid; grid-template-columns: 74px 1fr 52px; gap: 10px; padding: 7px 8px; border-radius: 10px; cursor: pointer; align-items: baseline; }
+.pick:hover { background: var(--panel-2); }
+.pick .cam { font-size: 11.5px; color: var(--muted); }
+.pick .sum { font-size: 12.5px; color: var(--muted); }
+.pick .dur { font: 12px var(--mono); color: var(--faint); text-align: right; }
+kbd { font: 11.5px var(--mono); border: 1px solid var(--stage-line); border-radius: 4px; padding: 0 4px; }
+</style>
+</head>
+<body>
+<header class="vs-top">
+  <div class="vs-left"><a class="vs-brand" href="/studio"><span class="vs-logo"><svg class="vs-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18zM12 3v18M12 8h6M12 12h8.5M12 16h6"/></svg></span><span class="bt">Grade</span></a></div>
+  <nav class="pagenav" data-page="Grade" aria-label="Studio pages"></nav>
+  <div class="vs-right"><div class="themetog" role="group" aria-label="Theme"></div></div>
+</header>
+
+<div class="app">
+  <section class="stage">
+    <div class="stagebar">
+      <button class="btn" id="addClip">+ Add a clip</button>
+      <span class="seg" id="compare">
+        <button data-m="split" class="on" title="Drag on the picture to move the line">Split</button>
+        <button data-m="after">Graded</button>
+        <button data-m="before">Camera</button>
+      </span>
+      <span class="hint">Hold <kbd>\</kbd> to see the camera's own colour. Double-click a slider's name to reset it.</span>
+    </div>
+    <div class="shots" id="shots">
+      <div class="empty" id="empty"><b>Add a clip to start grading</b>Pick clips from the Footage Log, or any camera original in a shoot's Raw folder. Put clips from two cameras side by side to make them match.<br><br><button class="btn" style="background:#3a3a3e;border:1px solid #55555a;color:#fff;border-radius:8px;padding:7px 14px" onclick="openPicker()">Add a clip</button></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <h2>Look</h2>
+    <div class="row">
+      <select id="lookSel" style="flex:1"><option value="">New look</option></select>
+      <span class="badge" id="lookStatus" hidden></span>
+      <button class="ghost small" id="approveBtn" hidden title="Claude made this look. Approving it means it can be used in videos.">Approve</button>
+    </div>
+    <div class="row">
+      <input type="text" id="lookName" placeholder="Name, e.g. Warm Morning" maxlength="60">
+      <button class="primary" id="saveBtn">Save</button>
+    </div>
+    <div class="row"><button class="ghost" id="resetBtn">Reset</button><span class="small muted" id="saveMsg"></span></div>
+
+    <h2>Adjusting</h2>
+    <div class="editing" id="editing"></div>
+    <p class="note" id="editNote"></p>
+    <div id="controls"></div>
+
+    <h2>Charts <span class="muted" style="text-transform:none;letter-spacing:0;font-weight:400" id="scopeOf"></span></h2>
+    <div class="scopes"><canvas id="wave" width="360" height="200" title="Brightness across the picture: bottom is black, top is white"></canvas><canvas id="vec" width="200" height="200" title="Colour: further out is more saturated; the orange line is skin tone"></canvas></div>
+    <div class="stats" id="stats"></div>
+
+    <h2>Files</h2>
+    <div id="filesBox" class="note">Save the look to get its .cube files for Premiere, CapCut and the builders.</div>
+
+    <h2>Render a graded copy</h2>
+    <div class="row small">From <input type="number" id="rStart" min="0" step="0.5" value="0" style="width:64px"> s for
+      <input type="number" id="rDur" min="1" step="1" value="8" style="width:56px"> s
+      <label><input type="checkbox" id="rWhole"> whole clip</label></div>
+    <div class="row"><button class="ghost" id="renderBtn" disabled>Render the selected clip</button></div>
+    <div class="renders" id="renders"></div>
+  </aside>
+</div>
+
+<div class="modal" id="picker" hidden>
+  <div class="sheet">
+    <div class="head"><input id="pickQ" placeholder="Search the footage: shoot, camera, what happens"><button class="ghost" onclick="closePicker()">Close</button></div>
+    <div class="list" id="pickList"></div>
+  </div>
+</div>
+
+<script>
+'use strict';
+const $ = (s, el = document) => el.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+const fmt = t => { t = Math.max(0, t || 0); const m = Math.floor(t / 60); return m + ':' + (t - m * 60).toFixed(1).padStart(4, '0'); };
+const post = (url, body) => fetch(url, {method: 'POST', headers: {'Content-Type': 'application/json', 'X-Video-Review': '1'}, body: JSON.stringify(body)});
+async function json(r) { const d = await r.json().catch(() => ({})); if (!r.ok) throw new Error(d.error || r.statusText); return d; }
+
+const S = {
+  spec: [], specBy: {}, trimKeys: [], cameras: {}, inputs: [], looks: [],
+  settings: {}, trims: {}, editing: 'look', look: null, dirty: false,
+  shots: [], sel: null, compare: 'split', holdBefore: false, clips: null,
+};
+
+// ---------------------------------------------------------------- boot
+(async function boot() {
+  const st = await json(await fetch('/api/grade/state'));
+  S.spec = st.controls; S.trimKeys = st.trim_keys; S.cameras = st.cameras; S.inputs = st.inputs; S.looks = st.looks;
+  S.spec.forEach(c => S.specBy[c.key] = c);
+  S.settings = defaults();
+  buildControls(); fillLooks(); renderEditing();
+  const q = new URLSearchParams(location.search);
+  if (q.get('look')) await loadLook(q.get('look'));
+  for (const c of q.getAll('clip')) addShot(c, parseFloat(q.get('t') || '0') || 0);
+})().catch(e => alert('The Grade page could not start: ' + e.message));
+
+function defaults() { const d = {}; S.spec.forEach(c => d[c.key] = c.default); return d; }
+
+// ---------------------------------------------------------------- controls
+const TRACKS = {
+  temperature: 'linear-gradient(90deg,#4f86d9,#d8d8d8,#e2a23b)',
+  tint: 'linear-gradient(90deg,#4caf50,#d8d8d8,#c94fc0)',
+  shadow_hue: 'linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)',
+  highlight_hue: 'linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)',
+};
+function buildControls() {
+  const box = $('#controls'); box.innerHTML = '';
+  let group = '';
+  for (const c of S.spec) {
+    if (c.group !== group) { group = c.group; box.insertAdjacentHTML('beforeend', `<h2>${esc(group === 'Colour' ? 'Colour' : group)}</h2>`); }
+    const el = document.createElement('div');
+    el.className = 'ctl' + (TRACKS[c.key] ? ' track' : '');
+    el.dataset.key = c.key;
+    el.innerHTML = `<label title="${esc(c.help)}. Double-click to reset.">${esc(c.label)}</label>
+      <input type="range" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${esc(c.label)}">
+      <input type="number" min="${c.min}" max="${c.max}" step="${c.step}" aria-label="${esc(c.label)} value">`;
+    if (TRACKS[c.key]) el.querySelector('input[type=range]').style.background = TRACKS[c.key];
+    const [rng, num] = el.querySelectorAll('input');
+    rng.addEventListener('input', () => setValue(c.key, +rng.value));
+    num.addEventListener('change', () => setValue(c.key, +num.value));
+    el.querySelector('label').addEventListener('dblclick', () => setValue(c.key, S.editing === 'look' ? c.default : 0));
+    box.appendChild(el);
+  }
+  syncControls();
+}
+function curValue(k) {
+  if (S.editing === 'look') return S.settings[k];
+  return ((S.trims[S.editing] || {})[k]) || 0;
+}
+function syncControls() {
+  for (const el of document.querySelectorAll('.ctl')) {
+    const k = el.dataset.key, c = S.specBy[k], v = curValue(k);
+    const trimMode = S.editing !== 'look';
+    el.classList.toggle('off', trimMode && !S.trimKeys.includes(k));
+    const [rng, num] = el.querySelectorAll('input');
+    if (trimMode && S.trimKeys.includes(k)) {   // a trim is added to the look: allow the full range either way
+      const span = c.max - c.min; rng.min = num.min = -span / 2; rng.max = num.max = span / 2;
+    } else { rng.min = num.min = c.min; rng.max = num.max = c.max; }
+    rng.value = v; num.value = Number.isInteger(c.step) ? Math.round(v) : (+v).toFixed(2);
+    el.classList.toggle('changed', trimMode ? !!v : v !== c.default);
+  }
+}
+function setValue(k, v) {
+  const c = S.specBy[k];
+  if (!Number.isFinite(v)) return;
+  if (S.editing === 'look') {
+    S.settings[k] = Math.min(c.max, Math.max(c.min, v));
+  } else {
+    if (!S.trimKeys.includes(k)) return;
+    const t = S.trims[S.editing] = S.trims[S.editing] || {};
+    if (v) t[k] = v; else delete t[k];
+    if (!Object.keys(t).length) delete S.trims[S.editing];
+  }
+  markDirty(); syncControls(); renderEditing(); requestLuts();
+}
+function markDirty() { S.dirty = true; showLookStatus(); }
+
+function renderEditing() {
+  const cams = new Set(S.shots.map(s => s.camera));
+  Object.keys(S.trims).forEach(c => cams.add(c));
+  cams.delete('other');
+  if (S.editing !== 'look' && !cams.has(S.editing)) S.editing = 'look';
+  const box = $('#editing');
+  const n = c => Object.keys(S.trims[c] || {}).length;
+  box.innerHTML = `<button data-e="look" class="${S.editing === 'look' ? 'on' : ''}">The look, every camera</button>` +
+    [...cams].map(c => `<button data-e="${c}" class="${S.editing === c ? 'on' : ''}">${esc(S.cameras[c])} only${n(c) ? `<span class="n">(${n(c)})</span>` : ''}</button>`).join('');
+  box.querySelectorAll('button').forEach(b => b.onclick = () => { S.editing = b.dataset.e; renderEditing(); syncControls(); });
+  $('#editNote').textContent = S.editing === 'look'
+    ? 'Changes here apply to every clip.'
+    : `A trim for the ${S.cameras[S.editing]}: it adds to the look on that camera's clips only. Light and colour only.`;
+}
+
+// ---------------------------------------------------------------- looks
+function fillLooks(keep) {
+  const sel = $('#lookSel');
+  sel.innerHTML = '<option value="">New look</option>' + S.looks.map(l => `<option value="${esc(l.slug)}">${esc(l.name)}${l.status === 'in review' ? ' (in review)' : ''}</option>`).join('');
+  sel.value = keep || (S.look ? S.look.slug : '');
+}
+$('#lookSel').onchange = async e => {
+  const slug = e.target.value;
+  if (S.dirty && !confirm('Leave this look without saving your changes?')) { fillLooks(); return; }
+  if (!slug) { S.look = null; S.settings = defaults(); S.trims = {}; $('#lookName').value = ''; S.dirty = false; afterLookChange(); return; }
+  await loadLook(slug);
+};
+async function loadLook(slug) {
+  const lk = await json(await fetch('/api/grade/look?slug=' + encodeURIComponent(slug)));
+  S.look = lk; S.settings = Object.assign(defaults(), lk.settings); S.trims = lk.trims || {};
+  $('#lookName').value = lk.name; S.dirty = false; afterLookChange();
+}
+function afterLookChange() { fillLooks(); syncControls(); renderEditing(); showLookStatus(); showFiles(); requestLuts(); }
+function showLookStatus() {
+  const b = $('#lookStatus');
+  $('#approveBtn').hidden = !(S.look && !S.dirty && S.look.status === 'in review');
+  if (S.dirty) { b.hidden = false; b.className = 'badge dirty'; b.textContent = 'unsaved changes'; return; }
+  if (!S.look) { b.hidden = true; return; }
+  b.hidden = false;
+  b.className = 'badge ' + (S.look.status === 'approved' ? 'ok' : 'rev');
+  b.textContent = S.look.status === 'approved' ? 'saved' : 'in review';
+  b.title = S.look.status === 'in review' ? 'Claude made this look: it stays in review until you approve it' : '';
+}
+function showFiles() {
+  const box = $('#filesBox');
+  if (!S.look) { box.innerHTML = 'Save the look to get its .cube files for Premiere, CapCut and the builders.'; return; }
+  box.innerHTML = `<div>In <code style="font-size:11.5px">${esc(S.look.folder || 'grade/looks/' + S.look.slug + '/')}</code></div><ul class="files">` +
+    S.look.files.map(f => `<li>${esc(f)}</li>`).join('') + `</ul><div class="row" style="margin-top:8px"><button class="ghost" id="revealLook">Show in Finder</button></div>`;
+  $('#revealLook').onclick = () => post('/api/grade/reveal', {what: 'look', slug: S.look.slug});
+}
+$('#saveBtn').onclick = async () => {
+  const name = $('#lookName').value.trim();
+  if (!name) { $('#lookName').focus(); $('#saveMsg').textContent = 'Give the look a name first.'; return; }
+  const slug = name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const clash = S.looks.find(l => l.slug === slug);
+  if (clash && (!S.look || S.look.slug !== slug) && !confirm(`There's already a look called ${clash.name}. Replace it?`)) return;
+  $('#saveBtn').disabled = true; $('#saveMsg').textContent = 'Saving…';
+  try {
+    const lk = await json(await post('/api/grade/look', {name, settings: S.settings, trims: S.trims,
+      status: S.look && S.look.slug === slug && S.look.status === 'in review' ? 'in review' : null}));
+    S.look = lk; S.dirty = false;
+    S.looks = (await json(await fetch('/api/grade/looks'))).looks;
+    afterLookChange(); $('#saveMsg').textContent = 'Saved.';
+  } catch (e) { $('#saveMsg').textContent = e.message; }
+  $('#saveBtn').disabled = false;
+};
+$('#approveBtn').onclick = async () => {
+  if (!S.look) return;
+  try {
+    S.look = await json(await post('/api/grade/look', {name: S.look.name, settings: S.look.settings, trims: S.look.trims, status: 'approved'}));
+    S.looks = (await json(await fetch('/api/grade/looks'))).looks; afterLookChange(); $('#saveMsg').textContent = 'Approved.';
+  } catch (e) { $('#saveMsg').textContent = e.message; }
+};
+$('#resetBtn').onclick = () => {
+  if (S.editing === 'look') S.settings = defaults(); else delete S.trims[S.editing];
+  markDirty(); syncControls(); renderEditing(); requestLuts();
+};
+window.addEventListener('beforeunload', e => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
+
+// ---------------------------------------------------------------- LUTs
+// Every slider move asks the server for the LUT (about 5 ms to make), at most one request per
+// kind of clip at a time; the newest settings always win.
+const LUT = {}, INFLIGHT = {}, AGAIN = {};
+const lutKey = (inp, cam, neutral) => neutral ? `N|${inp}` : `G|${inp}|${cam}`;
+function requestLuts() {
+  const want = new Map();
+  for (const s of S.shots) {
+    if (!s.input || !s.camera) continue;   // still being probed
+    want.set(lutKey(s.input, s.camera, false), [s.input, s.camera, false]);
+    const nk = lutKey(s.input, null, true);
+    if (!LUT[nk]) want.set(nk, [s.input, null, true]);
+  }
+  for (const [k, a] of want) fetchLut(k, ...a);
+}
+async function fetchLut(key, inp, cam, neutral) {
+  if (INFLIGHT[key]) { AGAIN[key] = true; return; }
+  INFLIGHT[key] = true;
+  try {
+    do {
+      AGAIN[key] = false;
+      const r = await post('/api/grade/lut', {settings: S.settings, trims: S.trims, input: inp, camera: cam || 'other', neutral});
+      if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'LUT failed');
+      LUT[key] = {n: +r.headers.get('X-Lut-Size'), data: new Float32Array(await r.arrayBuffer()), v: (LUT[key]?.v || 0) + 1};
+      for (const s of S.shots) if (lutKey(s.input, s.camera, neutral) === key || (neutral && lutKey(s.input, null, true) === key)) draw(s);
+      scheduleScopes();
+    } while (AGAIN[key]);
+  } catch (e) { for (const s of S.shots) if (s.input === inp) showErr(s, e.message); }
+  INFLIGHT[key] = false;
+}
+
+// ---------------------------------------------------------------- shots
+let nextId = 1;
+async function addShot(path, t) {
+  const s = {id: nextId++, path, t: t || 0, name: path.split('/').pop()};
+  S.shots.push(s); $('#empty').hidden = true;
+  s.el = document.createElement('div'); s.el.className = 'shot' + (S.shots.length === 1 ? ' sel' : '');
+  if (S.shots.length === 1) S.sel = s;
+  s.el.innerHTML = `<div class="top"><select class="cam" title="Which camera filmed it (trims belong to a camera)"></select>
+      <select class="inp" title="How the camera recorded colour"></select><button class="x" title="Remove">×</button></div>
+    <div class="name"></div><div class="guess" hidden></div>
+    <div class="view"><canvas></canvas><span class="tag" style="left:8px" hidden>Camera</span><span class="tag" style="right:8px" hidden>Graded</span><div class="busy">Loading…</div></div>
+    <div class="scrub"><input type="range" min="0" step="0.1" value="0"><span>0:00.0</span></div>
+    <div class="foot"></div><div class="err" hidden></div>`;
+  $('#shots').appendChild(s.el);
+  s.el.addEventListener('pointerdown', () => select(s), true);
+  s.el.querySelector('.x').onclick = () => removeShot(s);
+  s.el.querySelector('.name').textContent = s.path; s.el.querySelector('.name').title = s.path;
+  s.canvas = s.el.querySelector('canvas');
+  try {
+    setupGL(s);
+    setupSplitDrag(s);
+    s.info = await json(await fetch('/api/grade/probe?path=' + encodeURIComponent(path)));
+    s.input = s.info.input; s.camera = s.info.camera; s.dur = s.info.duration;
+    if (s.info.sure === 'guess') { const g = s.el.querySelector('.guess'); g.hidden = false; g.textContent = 'Guessed: ' + s.info.why + '. Change it above if it is wrong.'; }
+    const need = S.inputs.find(i => i.key === s.input && !i.available);
+    if (need) {   // a log clip whose conversion LUT isn't installed: show it as normal colour, and say so
+      const g = s.el.querySelector('.guess'); g.hidden = false;
+      g.textContent = `This looks like ${need.label}, but its LUT isn't installed (grade/inputs/README.md says where to get it). Showing it as normal colour for now.`;
+      s.input = 'rec709';
+    }
+    const cs = s.el.querySelector('.cam'), is = s.el.querySelector('.inp');
+    cs.innerHTML = Object.entries(S.cameras).map(([k, v]) => `<option value="${k}">${esc(v)}</option>`).join('');
+    is.innerHTML = S.inputs.map(i => `<option value="${i.key}" ${i.available ? '' : 'disabled'} title="${esc(i.available ? i.cameras : i.cameras + '. Its LUT is not installed: ' + i.missing)}">${esc(i.label)}${i.available ? '' : ' (needs its LUT)'}</option>`).join('');
+    cs.value = s.camera; is.value = s.input;
+    cs.onchange = () => { s.camera = cs.value; renderEditing(); renderFoot(); requestLuts(); };
+    is.onchange = () => { s.input = is.value; s.el.querySelector('.guess').hidden = true; loadFrame(s); requestLuts(); };
+    const sc = s.el.querySelector('.scrub input');
+    sc.max = Math.max(0.1, s.dur - 0.1); sc.value = s.t;
+    let tm;
+    sc.oninput = () => { s.t = +sc.value; s.el.querySelector('.scrub span').textContent = fmt(s.t); clearTimeout(tm); tm = setTimeout(() => loadFrame(s), 120); };
+    s.el.querySelector('.scrub span').textContent = fmt(s.t);
+    if (S.sel === s) { $('#renderBtn').disabled = false; $('#rStart').value = Math.max(0, Math.floor(s.t - 2)); }
+    renderEditing(); renderFoot(); loadFrame(s); requestLuts();
+  } catch (e) { showErr(s, e.message); s.el.querySelector('.busy').textContent = ''; }
+}
+function removeShot(s) {
+  S.shots = S.shots.filter(x => x !== s); s.el.remove();
+  if (s.gl) s.gl.getExtension('WEBGL_lose_context')?.loseContext();
+  if (S.sel === s) { S.sel = null; if (S.shots[0]) select(S.shots[0]); else { scopeClear(); $('#renderBtn').disabled = true; } }
+  $('#empty').hidden = S.shots.length > 0; renderEditing(); renderFoot();
+}
+function select(s) {
+  if (S.sel === s) return;
+  S.sel = s; S.shots.forEach(x => x.el.classList.toggle('sel', x === s));
+  $('#renderBtn').disabled = false; $('#rStart').value = Math.max(0, Math.floor((s.t || 0) - 2));
+  scheduleScopes();
+}
+function renderFoot() {
+  const first = S.shots[0];
+  for (const s of S.shots) {
+    const f = s.el.querySelector('.foot');
+    if (!f || !s.camera) continue;
+    if (s !== first && first && first.camera && first.camera !== s.camera && first.camera !== 'other' && s.camera !== 'other') {
+      f.innerHTML = `<button title="Work out a ${esc(S.cameras[s.camera])} trim so this clip looks like the first one. Best when both show the same kind of scene.">Match to the first clip</button><span class="mmsg"></span>`;
+      f.querySelector('button').onclick = () => matchShot(s);
+    } else f.innerHTML = s === first && S.shots.length > 1 ? '<span>Reference for matching</span>' : '';
+  }
+}
+function showErr(s, msg) { const e = s.el.querySelector('.err'); e.hidden = !msg; e.textContent = msg || ''; }
+
+async function loadFrame(s) {
+  const busy = s.el.querySelector('.busy'); busy.textContent = 'Loading…';
+  const t = s.t, inp = s.input;
+  const w = s.info.height > s.info.width ? 720 : 1280;
+  try {
+    const r = await fetch(`/api/grade/frame?path=${encodeURIComponent(s.path)}&t=${t.toFixed(2)}&w=${w}&input=${inp}`);
+    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || 'frame failed');
+    if (s.t !== t || s.input !== inp) return;   // a newer frame was asked for
+    s.frame = {w: +r.headers.get('X-Width'), h: +r.headers.get('X-Height'), data: new Uint16Array(await r.arrayBuffer())};
+    uploadFrame(s); busy.textContent = ''; showErr(s, ''); draw(s); if (S.sel === s) scheduleScopes();
+  } catch (e) { busy.textContent = ''; showErr(s, e.message); }
+}
+
+// ---------------------------------------------------------------- WebGL: the LUT on the graphics chip
+const VS = `#version 300 es
+void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`;
+const FS = `#version 300 es
+precision highp float; precision highp int; precision highp usampler2D; precision highp sampler3D;
+uniform usampler2D img; uniform sampler3D lutG; uniform sampler3D lutN; uniform float split; uniform int mode; uniform float n;
+out vec4 o;
+vec3 F(sampler3D L, ivec3 b, ivec3 d) { return texelFetch(L, b + d, 0).rgb; }
+vec3 tetra(sampler3D L, vec3 c) {            // tetrahedral, as ffmpeg's lut3d does
+  float m = n - 1.0; vec3 p = clamp(c, 0.0, 1.0) * m; vec3 i0 = min(floor(p), vec3(m - 1.0)); vec3 f = p - i0; ivec3 b = ivec3(i0);
+  vec3 c000 = F(L, b, ivec3(0)), c111 = F(L, b, ivec3(1));
+  if (f.r > f.g) {
+    if (f.g > f.b) return (1.0 - f.r) * c000 + (f.r - f.g) * F(L, b, ivec3(1,0,0)) + (f.g - f.b) * F(L, b, ivec3(1,1,0)) + f.b * c111;
+    if (f.r > f.b) return (1.0 - f.r) * c000 + (f.r - f.b) * F(L, b, ivec3(1,0,0)) + (f.b - f.g) * F(L, b, ivec3(1,0,1)) + f.g * c111;
+    return (1.0 - f.b) * c000 + (f.b - f.r) * F(L, b, ivec3(0,0,1)) + (f.r - f.g) * F(L, b, ivec3(1,0,1)) + f.g * c111;
+  }
+  if (f.b > f.g) return (1.0 - f.b) * c000 + (f.b - f.g) * F(L, b, ivec3(0,0,1)) + (f.g - f.r) * F(L, b, ivec3(0,1,1)) + f.r * c111;
+  if (f.b > f.r) return (1.0 - f.g) * c000 + (f.g - f.b) * F(L, b, ivec3(0,1,0)) + (f.b - f.r) * F(L, b, ivec3(0,1,1)) + f.r * c111;
+  return (1.0 - f.g) * c000 + (f.g - f.r) * F(L, b, ivec3(0,1,0)) + (f.r - f.b) * F(L, b, ivec3(1,1,0)) + f.b * c111;
+}
+void main() {
+  ivec2 sz = textureSize(img, 0);
+  ivec2 px = ivec2(int(gl_FragCoord.x), sz.y - 1 - int(gl_FragCoord.y));
+  vec3 c = vec3(texelFetch(img, px, 0).rgb) / 65535.0;
+  bool before = mode == 2 || (mode == 0 && gl_FragCoord.x < split * float(sz.x));
+  vec3 r = before ? tetra(lutN, c) : tetra(lutG, c);
+  if (mode == 0 && abs(gl_FragCoord.x - split * float(sz.x)) < 1.0) r = vec3(1.0);
+  o = vec4(r, 1.0);
+}`;
+function setupGL(s) {
+  const gl = s.canvas.getContext('webgl2', {antialias: false, preserveDrawingBuffer: false});
+  if (!gl) { showErr(s, 'This browser has no WebGL 2, which the live preview needs. Use Chrome.'); return; }
+  const sh = (type, src) => { const x = gl.createShader(type); gl.shaderSource(x, src); gl.compileShader(x);
+    if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; };
+  const pr = gl.createProgram(); gl.attachShader(pr, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  gl.useProgram(pr); gl.bindVertexArray(gl.createVertexArray());
+  const tex = (unit, target) => { const t = gl.createTexture(); gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(target, t);
+    gl.texParameteri(target, gl.TEXTURE_MIN_FILTER, gl.NEAREST); gl.texParameteri(target, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(target, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(target, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); return t; };
+  s.gl = gl; s.tImg = tex(0, gl.TEXTURE_2D); s.tG = tex(1, gl.TEXTURE_3D); s.tN = tex(2, gl.TEXTURE_3D);
+  gl.uniform1i(gl.getUniformLocation(pr, 'img'), 0); gl.uniform1i(gl.getUniformLocation(pr, 'lutG'), 1); gl.uniform1i(gl.getUniformLocation(pr, 'lutN'), 2);
+  s.u = {split: gl.getUniformLocation(pr, 'split'), mode: gl.getUniformLocation(pr, 'mode'), n: gl.getUniformLocation(pr, 'n')};
+  s.split = 0.5; s.loaded = {};
+}
+function uploadFrame(s) {
+  const gl = s.gl; if (!gl) return;
+  s.canvas.width = s.frame.w; s.canvas.height = s.frame.h;
+  gl.viewport(0, 0, s.frame.w, s.frame.h);
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, s.tImg);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 2);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB16UI, s.frame.w, s.frame.h, 0, gl.RGB_INTEGER, gl.UNSIGNED_SHORT, s.frame.data);
+}
+function uploadLut(s, unit, texObj, key) {
+  const L = LUT[key], gl = s.gl;
+  if (!L || s.loaded[unit] === key + '#' + L.v) return !!L;
+  gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_3D, texObj);
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4);
+  gl.texImage3D(gl.TEXTURE_3D, 0, gl.RGB32F, L.n, L.n, L.n, 0, gl.RGB, gl.FLOAT, L.data);
+  s.loaded[unit] = key + '#' + L.v; gl.uniform1f(s.u.n, L.n);
+  return true;
+}
+function draw(s) {
+  if (s.raf) return;
+  s.raf = requestAnimationFrame(() => {
+    s.raf = 0;
+    const gl = s.gl; if (!gl || !s.frame) return;
+    const okG = uploadLut(s, 1, s.tG, lutKey(s.input, s.camera, false));
+    const okN = uploadLut(s, 2, s.tN, lutKey(s.input, null, true));
+    if (!okG || !okN) return;
+    const mode = S.holdBefore ? 2 : ({split: 0, after: 1, before: 2})[S.compare];
+    gl.uniform1i(s.u.mode, mode); gl.uniform1f(s.u.split, s.split);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    const tags = s.el.querySelectorAll('.tag'); tags[0].hidden = tags[1].hidden = mode !== 0;
+  });
+}
+function setupSplitDrag(s) {
+  const move = e => { if (S.compare !== 'split') return; const r = s.canvas.getBoundingClientRect();
+    s.split = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); draw(s); };
+  s.canvas.addEventListener('pointerdown', e => { s.canvas.setPointerCapture(e.pointerId); move(e); });
+  s.canvas.addEventListener('pointermove', e => { if (e.buttons) move(e); });
+}
+$('#compare').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return;
+  S.compare = b.dataset.m; $('#compare').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  S.shots.forEach(draw);
+};
+document.addEventListener('keydown', e => { if (e.key === '\\' && !e.repeat && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) { S.holdBefore = true; S.shots.forEach(draw); } });
+document.addEventListener('keyup', e => { if (e.key === '\\') { S.holdBefore = false; S.shots.forEach(draw); } });
+
+// ---------------------------------------------------------------- charts (from the graded frame, on the CPU)
+let scopeRaf = 0;
+function scheduleScopes() { if (!scopeRaf) scopeRaf = requestAnimationFrame(() => { scopeRaf = 0; drawScopes(); }); }
+function scopeClear() { for (const id of ['wave', 'vec']) { const c = $('#' + id); c.getContext('2d').clearRect(0, 0, c.width, c.height); } $('#stats').textContent = ''; $('#scopeOf').textContent = ''; }
+function lutSample(L, r, g, b, out) {   // trilinear, close enough for the charts
+  const n = L.n, m = n - 1, d = L.data;
+  const pr = Math.min(Math.max(r, 0), 1) * m, pg = Math.min(Math.max(g, 0), 1) * m, pb = Math.min(Math.max(b, 0), 1) * m;
+  const r0 = Math.min(pr | 0, m - 1), g0 = Math.min(pg | 0, m - 1), b0 = Math.min(pb | 0, m - 1);
+  const fr = pr - r0, fg = pg - g0, fb = pb - b0;
+  out[0] = out[1] = out[2] = 0;
+  for (let db = 0; db < 2; db++) for (let dg = 0; dg < 2; dg++) for (let dr = 0; dr < 2; dr++) {
+    const w = (db ? fb : 1 - fb) * (dg ? fg : 1 - fg) * (dr ? fr : 1 - fr);
+    const i = (((b0 + db) * n + (g0 + dg)) * n + (r0 + dr)) * 3;
+    out[0] += d[i] * w; out[1] += d[i + 1] * w; out[2] += d[i + 2] * w;
+  }
+}
+function drawScopes() {
+  const s = S.sel; if (!s || !s.frame) return scopeClear();
+  const L = LUT[lutKey(s.input, s.camera, false)]; if (!L) return;
+  $('#scopeOf').textContent = '· ' + s.name;
+  const {w, h, data} = s.frame, step = Math.max(1, Math.round(Math.sqrt(w * h / 70000)));
+  const W = 360, H = 200, V = 200;
+  const wave = new Float32Array(W * H), vec = new Float32Array(V * V), px = [0, 0, 0];
+  let n = 0, sumY = 0, clip = 0, crush = 0;
+  for (let y = 0; y < h; y += step) for (let x = 0; x < w; x += step) {
+    const i = (y * w + x) * 3;
+    lutSample(L, data[i] / 65535, data[i + 1] / 65535, data[i + 2] / 65535, px);
+    const Y = 0.2126 * px[0] + 0.7152 * px[1] + 0.0722 * px[2];
+    n++; sumY += Y; if (Math.max(px[0], px[1], px[2]) > 0.985) clip++; if (Y < 0.015) crush++;
+    wave[(H - 1 - Math.min(H - 1, (Y * (H - 1)) | 0)) * W + ((x * W / w) | 0)]++;
+    const cb = -0.1146 * px[0] - 0.3854 * px[1] + 0.5 * px[2], cr = 0.5 * px[0] - 0.4542 * px[1] - 0.0458 * px[2];
+    const vx = ((cb * 1.6 + 0.5) * (V - 1)) | 0, vy = ((0.5 - cr * 1.6) * (V - 1)) | 0;
+    if (vx >= 0 && vx < V && vy >= 0 && vy < V) vec[vy * V + vx]++;
+  }
+  paint($('#wave'), wave, W, H, [140, 242, 153], ctx => {
+    ctx.strokeStyle = '#3c3c42'; [0.25, 0.5, 0.75].forEach(l => { ctx.beginPath(); ctx.moveTo(0, (1 - l) * (H - 1)); ctx.lineTo(W, (1 - l) * (H - 1)); ctx.stroke(); });
+    ctx.strokeStyle = '#8a3a2e'; [0, 1].forEach(l => { ctx.beginPath(); ctx.moveTo(0, (1 - l) * (H - 1) + .5); ctx.lineTo(W, (1 - l) * (H - 1) + .5); ctx.stroke(); });
+  });
+  paint($('#vec'), vec, V, V, [242, 230, 190], ctx => {
+    ctx.strokeStyle = '#3c3c42'; ctx.beginPath(); ctx.arc(V / 2, V / 2, V * 0.4, 0, 7); ctx.stroke();
+    const sk = [0.87, 0.65, 0.52], cb = -0.1146 * sk[0] - 0.3854 * sk[1] + 0.5 * sk[2], cr = 0.5 * sk[0] - 0.4542 * sk[1] - 0.0458 * sk[2], a = Math.atan2(cr, cb);
+    ctx.strokeStyle = '#c87850'; ctx.beginPath(); ctx.moveTo(V / 2, V / 2); ctx.lineTo(V / 2 + Math.cos(a) * V * .45, V / 2 - Math.sin(a) * V * .45); ctx.stroke();
+  });
+  const pc = x => (100 * x / n).toFixed(1) + '%';
+  $('#stats').innerHTML = `brightness ${(100 * sumY / n).toFixed(0)}%  ·  ` +
+    (clip / n > 0.02 ? `<b>blown out ${pc(clip)}</b>` : `blown out ${pc(clip)}`) + '  ·  ' +
+    (crush / n > 0.02 ? `<b>crushed ${pc(crush)}</b>` : `crushed ${pc(crush)}`);
+}
+function paint(cv, acc, W, H, rgb, extra) {
+  const ctx = cv.getContext('2d'), im = ctx.createImageData(W, H);
+  let mx = 0; for (const v of acc) if (v > mx) mx = v;
+  const lm = Math.log1p(mx || 1);
+  for (let i = 0; i < acc.length; i++) {
+    const a = acc[i] ? Math.log1p(acc[i]) / lm : 0, j = i * 4;
+    im.data[j] = 24 + a * (rgb[0] - 24); im.data[j + 1] = 24 + a * (rgb[1] - 24); im.data[j + 2] = 26 + a * (rgb[2] - 26); im.data[j + 3] = 255;
+  }
+  ctx.putImageData(im, 0, 0); extra(ctx);
+}
+
+// ---------------------------------------------------------------- matching
+async function matchShot(s) {
+  const ref = S.shots[0], msg = s.el.querySelector('.mmsg');
+  msg.textContent = ' Matching…';
+  try {
+    const d = await json(await post('/api/grade/match', {settings: S.settings, trims: S.trims,
+      ref: {path: ref.path, t: ref.t, input: ref.input, camera: ref.camera}, target: {path: s.path, t: s.t, input: s.input, camera: s.camera}}));
+    if (Object.keys(d.trim).length) S.trims[d.camera] = d.trim; else delete S.trims[d.camera];
+    S.editing = d.camera; markDirty(); renderEditing(); syncControls(); requestLuts();
+    msg.textContent = ` Done: adjust the ${S.cameras[d.camera]} trim on the right if it needs it.`;
+  } catch (e) { msg.textContent = ' ' + e.message; }
+}
+
+// ---------------------------------------------------------------- render
+$('#rWhole').onchange = e => { $('#rStart').disabled = $('#rDur').disabled = e.target.checked; };
+$('#renderBtn').onclick = async () => {
+  const s = S.sel; if (!s) return;
+  const whole = $('#rWhole').checked;
+  const label = (S.look && !S.dirty ? S.look.name : ($('#lookName').value.trim() || 'graded')) + (S.dirty ? ' draft' : '');
+  const box = document.createElement('div'); box.className = 'note'; box.textContent = `Rendering ${s.name}…`;
+  $('#renders').prepend(box);
+  try {
+    const d = await json(await post('/api/grade/render', {path: s.path, input: s.input, camera: s.camera, settings: S.settings, trims: S.trims, label,
+      start: whole ? 0 : +$('#rStart').value, dur: whole ? null : +$('#rDur').value}));
+    for (;;) {
+      await new Promise(r => setTimeout(r, 1000));
+      const j = await json(await fetch('/api/grade/job?id=' + d.job));
+      if (j.status === 'done') {
+        box.innerHTML = `<b>${esc(j.file)}</b><video controls src="/api/grade/render.mp4?file=${encodeURIComponent(j.file)}"></video><div class="row" style="margin-top:6px"><button class="ghost">Show in Finder</button></div>`;
+        box.querySelector('button').onclick = () => post('/api/grade/reveal', {what: 'render', file: j.file});
+        break;
+      }
+      if (j.status === 'error') { box.innerHTML = `<span class="err">${esc(j.error)}</span>`; break; }
+      box.textContent = `Rendering ${s.name}… ${j.seconds}s`;
+    }
+  } catch (e) { box.innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+};
+
+// ---------------------------------------------------------------- clip picker
+$('#addClip').onclick = () => openPicker();
+async function openPicker() {
+  $('#picker').hidden = false; $('#pickQ').value = ''; $('#pickQ').focus();
+  if (!S.clips) { $('#pickList').innerHTML = '<p class="note" style="padding:8px">Loading the Footage Log…</p>'; S.clips = (await json(await fetch('/api/grade/clips'))).clips; }
+  renderPicks();
+}
+function closePicker() { $('#picker').hidden = true; }
+$('#picker').addEventListener('click', e => { if (e.target.id === 'picker') closePicker(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePicker(); });
+$('#pickQ').oninput = () => renderPicks();
+function renderPicks() {
+  const words = $('#pickQ').value.toLowerCase().split(/\s+/).filter(Boolean);
+  const hit = c => words.every(w => `${c.shoot} ${c.camera} ${c.path} ${c.summary} ${c.location || ''}`.toLowerCase().includes(w));
+  const list = S.clips.filter(hit).sort((a, b) => (b.shoot || '').localeCompare(a.shoot || '') || (a.path < b.path ? -1 : 1));
+  let html = '', shoot = null;
+  for (const c of list.slice(0, 300)) {
+    if (c.shoot !== shoot) { shoot = c.shoot; html += `<div class="grp">${esc(shoot)}</div>`; }
+    html += `<div class="pick" data-p="${esc(c.path)}" data-t="${c.t}"><span class="cam">${esc(c.camera)}</span>
+      <span><div>${esc(c.path.split('/').pop())}</div><div class="sum">${esc(c.summary)}</div></span><span class="dur">${c.duration ? fmt(c.duration) : ''}</span></div>`;
+  }
+  $('#pickList').innerHTML = html || '<p class="note" style="padding:8px">No clips match.</p>';
+  $('#pickList').querySelectorAll('.pick').forEach(el => el.onclick = () => { closePicker(); addShot(el.dataset.p, +el.dataset.t); });
+}
+</script>
+</body>
+</html>

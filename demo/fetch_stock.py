@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Download the demo clips (free stock footage) onto this Mac and set them up as a demo shoot.
+"""Download the demo clips (free stock footage) onto this Mac and set them up as a demo shoot: a video project in your
+default home, with the clips filed as that day's footage (demo_common.py).
 
     .venv/bin/python demo/fetch_stock.py              # show the list and the total size, ask, then download
     .venv/bin/python demo/fetch_stock.py --yes        # don't ask
@@ -8,8 +9,8 @@
     .venv/bin/python demo/fetch_stock.py --list       # the clips, what each shows, and their licenses
 
 Options:
-  --out DIR     the shoot folder to fill (default: the newest '<date> Demo Shoot' in your content folder,
-                or a new one named for today)
+  --out DIR     the demo project folder (default: the newest '<date> Demo Shoot' project in your homes,
+                or a new one named for today in the default home)
   --only a,b    only these clips (ids from clips.json)
   --pause S     seconds to wait between downloads (default 1)
 
@@ -32,7 +33,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import demo_common as dc  # noqa: E402
 
 DEAD = {401, 403, 404, 410, 451}
-CAMERAS = ["Raw/Camera", "Raw/POV", "Raw/Phone", "Raw/Screen"]
+CAMERAS = ["Camera", "POV", "Phone", "Screen"]
 
 
 class Dead(Exception):
@@ -137,6 +138,7 @@ def pick(clips: list[dict], only: str | None) -> list[dict]:
 def show_plan(shoot: Path, clips: list[dict]) -> list[dict]:
     todo = []
     say(f"Demo shoot: {shoot}")
+    say(f"Its footage: {dc.footage_dir(shoot)}")
     say(f"{'clip':<20} {'goes in':<12} {'size':>9}  {'from':<7} status")
     for c in clips:
         have = dc.have_clip(shoot, c)
@@ -219,7 +221,8 @@ def write_credits(shoot: Path, data: dict) -> Path:
     ]
     for c in data["clips"]:
         have = dc.have_clip(shoot, c)
-        where = f"{c['camera']}/{c['file']}"
+        where = str(dc.clip_path(shoot, c).relative_to(dc.footage_dir(shoot).parent)) if dc._new_layout(shoot) \
+            else f"{c['camera']}/{c['file']}"
         lines.append(f"{where}{'' if have else '   (not downloaded yet)'}")
         lines.append(f"  '{c['title']}' by {c['creator']} ({c['creator_url']})")
         lines.append(f"  {c['page_url']}")
@@ -228,7 +231,8 @@ def write_credits(shoot: Path, data: dict) -> Path:
             lines.append(f"  make_narration.py adds the demo narration (computer speech) to this clip; the clip as downloaded is kept in {dc.STOCK_DIR}/{c['file']}.")
         lines.append("")
     lines += ["NARRATION", "",
-              "Raw/Camera/voiceover.wav is computer speech of demo/narration.md, made on this Mac by demo/make_narration.py.", "",
+              f"{dc.camera_dir(shoot, 'Camera').name}/voiceover.wav (in {dc.footage_dir(shoot)}) is computer speech of "
+              "demo/narration.md, made on this Mac by demo/make_narration.py.", "",
               "LICENSES", ""]
     for lic in data["licenses"].values():
         lines.append(f"{lic['name']}  {lic['url']}  (terms: {lic['terms_url']})")
@@ -285,13 +289,13 @@ def main() -> int:
 
     shoot.mkdir(parents=True, exist_ok=True)
     for cam in sorted({c["camera"] for c in data["clips"]} | set(CAMERAS)):
-        (shoot / cam).mkdir(parents=True, exist_ok=True)
+        dc.camera_dir(shoot, cam).mkdir(parents=True, exist_ok=True)
     (shoot / "Style Tests").mkdir(exist_ok=True)
 
     failed = []
     for i, c in enumerate(todo):
         dest = dc.clip_path(shoot, c)
-        say(f"\n[{i + 1}/{len(todo)}] {c['id']}: '{c['title']}' by {c['creator']} -> {c['camera']}/{c['file']}")
+        say(f"\n[{i + 1}/{len(todo)}] {c['id']}: '{c['title']}' by {c['creator']} -> {dest.parent.name}/{c['file']}")
         got, used, why = 0, None, []
         for url in [c["file_url"]] + list(c.get("alt_urls") or []):
             try:

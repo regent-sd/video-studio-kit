@@ -157,3 +157,21 @@ Its own guide: `setup/VOICE-STUDIO.md`. You make the clone yourself in the Voice
 ```
 
 It lists each tool as ready, missing or needs attention, with the fix. Run it any time something stops working.
+
+## 13. The Mac app (optional)
+
+Video Studio's pages in their own Mac app, with a Dock icon, so you don't need a browser tab:
+
+```bash
+mac-app/build.sh --open
+```
+
+It needs the Command Line Tools from step 1 (it compiles with `swiftc`). Build it again after the kit moves or `mac-app/VideoStudio.swift` changes. Details: `mac-app/README.md`.
+
+## 14. A second Mac (optional)
+
+To keep the studio the same on two Macs, set up sync with your own private repo first: `setup/TWO-MACS.md`.
+
+## 15. Colour LUTs for log footage (optional)
+
+If you film in D-Log M or Apple Log, download the camera maker's LUT once so the Grade page can convert it: `grade/inputs/README.md`.

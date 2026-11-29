@@ -1,8 +1,10 @@
 """Transcripts, captions and cut points.
 
-A clip's transcript sits next to it as <clip>.words.txt, one word per line: "251.04-251.62 shaky" (seconds).
-The Footage Log makes these when footage is logged; words_for() makes one if it's missing (whisper-cli with
-DTW word times, which land within about 0.1 s; plain Whisper word times can drift by a second).
+A clip's transcript is a <clip>.words.txt file, one word per line: "251.04-251.62 shaky" (seconds). A camera
+original's sits beside its log card (<home>/Footage Log/Cards/<path under Footage>.words.txt); anything else's
+(a finished video, a voiceover in a work folder) sits beside the file. words_path() says which. The Footage Log makes
+these when footage is logged; words_for() makes one if it's missing (whisper-cli with DTW word times, which land
+within about 0.1 s; plain Whisper word times can drift by a second).
 
 Cut points come from the sound, not the transcript: a cut ends at the first real pause after the last word
 (or the quietest moment before the next word) and starts where the sound begins after the silence before the first
@@ -45,14 +47,25 @@ def read_words(path) -> list[dict]:
 
 
 def write_words(path, ws):
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w") as fh:
         fh.writelines(f"{w['s']:.2f}-{w['e']:.2f} {w['w']}\n" for w in ws)
 
 
+def words_path(clip) -> Path:
+    """Where a clip's transcript belongs: beside its log card for a camera original (Footage Log/Cards/...), beside
+    the file for anything else (paths.words_path). Beside the file too when no content folder is set up."""
+    try:
+        return Path(paths.words_path(clip))
+    except (KeyError, ValueError, OSError):
+        return Path(str(clip) + ".words.txt")
+
+
 def transcribe(clip, out=None) -> Path:
-    """Word-level transcript of a clip with whisper-cli. Writes <clip>.words.txt (or `out`); returns its path."""
+    """Word-level transcript of a clip with whisper-cli. Writes it at words_path(clip) (or `out`); returns its path."""
     clip = Path(clip)
-    out = Path(out) if out else Path(str(clip) + ".words.txt")
+    out = Path(out) if out else words_path(clip)
+    out.parent.mkdir(parents=True, exist_ok=True)
     if not media.probe(clip)["has_audio"]:
         out.write_text("")
         return out
@@ -88,19 +101,22 @@ def transcribe(clip, out=None) -> Path:
 
 
 def words_for(clip, make=True) -> list[dict]:
-    """The clip's words in its own time. Uses <clip>.words.txt; if it's missing, makes one (next to the clip, or
-    in the cache when that folder can't be written)."""
+    """The clip's words in its own time, from its transcript (words_path: a camera original's in the Footage Log's
+    Cards, anything else's beside the file; a transcript left beside a camera original from before the move to
+    homes is read too). If there's none, makes one at words_path (or in the cache when that folder can't be
+    written)."""
     clip = Path(clip)
+    home = words_path(clip)
     beside = Path(str(clip) + ".words.txt")
     cached = paths.cache_dir() / "words" / (media.key(str(clip.resolve()), clip.stat().st_size) + ".words.txt")
-    for p in (beside, cached):
+    for p in dict.fromkeys((home, beside, cached)):
         if p.exists():
             return read_words(p)
     if not make:
         return []
     try:
-        p = transcribe(clip, beside)
-    except OSError:   # the clip's folder is read-only
+        p = transcribe(clip, home)
+    except OSError:   # the Cards (or the clip's) folder can't be written
         cached.parent.mkdir(parents=True, exist_ok=True)
         p = transcribe(clip, cached)
     return read_words(p)
@@ -279,7 +295,7 @@ def find(ws, text, after=0.0) -> int:
     if bi is not None and best >= 0.72:
         print(f"  note: '{text}' matched what the transcript heard: '{' '.join(w['w'] for w in ws[bi:bi + len(want)])}'")
         return bi
-    raise KeyError(f"'{text}' isn't said after {after:.2f} s (check the transcript, <clip>.words.txt)")
+    raise KeyError(f"'{text}' isn't said after {after:.2f} s (check the clip's transcript: words_path(clip))")
 
 
 def sentences(ws, max_gap=0.6):

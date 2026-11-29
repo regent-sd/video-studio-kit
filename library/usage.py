@@ -11,7 +11,7 @@
 Where it comes from, most exact first:
   1. Build records (library/buildrecord.py). A builder that calls rec.used(clip, from, to) for each piece it shows
      keeps the raw seconds in "<render>.build.json". The render's own name counts, and so does every file finish.py
-     placed from it, or any video in a shoot with the same picture (found by checksum, cached).
+     placed from it, or any video in a project with the same picture (found by checksum, cached).
   2. Lines added by hand or by a builder that keeps no record: "add" and "same" above, or from Python
          import usage; usage.register("My-Video-v1.mp4", [("C0041.MP4", 9.7, 13.9)], built_by="my_builder.py")
      They're kept in <content>/Footage Log/usage-added.json, which this script never rewrites on its own.
@@ -33,20 +33,21 @@ sys.path.insert(0, str(KIT / "lib"))
 sys.path.insert(0, str(HERE))
 import studio_config as sc  # noqa: E402
 import buildrecord as BR  # noqa: E402
+import homes as H  # noqa: E402
 
-VIDEO_EXT = {".mp4", ".mov", ".m4v"}
-OUTPUT_DIRS = {"Finished", "Style Tests", "Older Versions"}
+VIDEO_EXT = H.VIDEO_EXT
 MD5_CACHE = Path.home() / ".cache" / "video-studio" / "picture-md5.json"
 
 usage = {}  # output file name -> {"built_by": str, "clips": [{clip, from, to, approx?}]}
 
 
 def root():
-    return BR.content_root() or sc.content_root()
+    return H.root()
 
 
 def log_dir():
-    return root() / "Footage Log"
+    """The studio's own records (<content>/Footage Log): usage.json, usage-added.json, effects-applied.json."""
+    return H.studio_log()
 
 
 def added_file():
@@ -83,18 +84,19 @@ def same_as(out, other, built_by):
 # ---------------------------------------------------------------- 1. build records
 
 def outputs():
-    """Every video in a shoot's Finished/, Style Tests/ or Older Versions/ folder."""
-    r = root()
-    out = []
-    if not r.is_dir():
-        return out
-    for dirpath, dirnames, filenames in os.walk(r):
-        dirnames[:] = [d for d in dirnames if not d.startswith(".") and d not in ("_To Delete", "Footage Log")]
-        parts = Path(dirpath).relative_to(r).parts
-        if len(parts) < 2 or parts[1] not in OUTPUT_DIRS:
-            continue
-        out += [Path(dirpath) / f for f in filenames if Path(f).suffix.lower() in VIDEO_EXT and not f.startswith(".")]
-    return out
+    """Every video in a project's Finished/, Latest/, Style Tests/ or Older Versions/ folder, in every home."""
+    return H.outputs(None, VIDEO_EXT) if root().is_dir() else []
+
+
+def here(path):
+    """Where a file named in the build registry is now: the same path, or where move_to_homes.py moved it."""
+    if not path:
+        return Path("")
+    p = Path(path)
+    if p.exists():
+        return p
+    m = H.moved(p)
+    return m if m is not None and m.exists() else p
 
 
 def picture_md5(p, cache):
@@ -120,7 +122,7 @@ def from_records():
         if not doc.get("clips"):
             continue
         records[f] = doc
-        by_render[str(Path(doc.get("render_path") or d.get("render") or "").resolve())] = f
+        by_render[str(here(doc.get("render_path") or d.get("render") or "").resolve())] = f
         if doc.get("picture_md5"):
             by_picture[doc["picture_md5"]] = f   # newest wins (lines are oldest first)
     if not records:
@@ -137,7 +139,7 @@ def from_records():
 
     r = root()
     named = set()
-    for render, f in by_render.items():            # renders made straight into a shoot keep their own name
+    for render, f in by_render.items():            # renders made straight into a project keep their own name
         rp = Path(render)
         if r in rp.parents and rp.is_file():
             give(rp.name, f)
@@ -145,8 +147,8 @@ def from_records():
     for d in lines:                                # files finish.py placed
         if not d.get("placed"):
             continue
-        dest = Path(d["placed"])
-        f = by_render.get(str(Path(d.get("from") or "").resolve())) or by_picture.get(d.get("picture_md5") or "")
+        dest = here(d["placed"])
+        f = by_render.get(str(here(d.get("from") or "").resolve())) or by_picture.get(d.get("picture_md5") or "")
         if f and dest.is_file():
             give(dest.name, f, d.get("picture_md5"))
             named.add(dest.name)

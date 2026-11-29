@@ -17,7 +17,7 @@ don't put an unapproved effect into an edit without saying it's new.
 ## Previews on their footage
 `.venv/bin/python effects/make_previews.py --footage <folder> --out <folder> [--brand <slug>] [--only a,b]`
 renders `FX_<effect>.mp4` for each effect, `contact.jpg` and `previews.json` from any folder of clips (it picks a
-talking clip for most effects and a B-roll clip for the transitions). Put the output in a shoot's `Style Tests/Effects`.
+talking clip for most effects and a B-roll clip for the transitions). Put the output in a project's `Style Tests/Effects`.
 All 42 take a while: start with `--only` a few, or `--sheet-only`. Read `contact.jpg` before you show it.
 
 ## On a video that already exists
@@ -26,7 +26,7 @@ All 42 take a while: start with `--only` a few, or `--sheet-only`. Read `contact
    head-mounted footage). A finished video already has captions burned in: card effects are fine on it, but effects
    that darken or redraw the frame (spotlight, impact-frame, the restyles) also darken its captions, so for those
    prefer rebuilding the edit with the effect (below).
-2. **Pick the moment** from the transcript (`<clip>.words.txt`, or the subject's `words.json` after `fx.py prep`).
+2. **Pick the moment** from the transcript (the clip's Footage Log transcript, `Footage Log/Cards/…/<clip>.words.txt`, or the subject's `words.json` after `fx.py prep`).
    `<when>`: `7.2-10.6`, `7.2`, `finally` (starts on that word), `finally+4`.
 3. **Settings.** Text defaults to the speaker's own words. Any label, title, name or comment you write goes in `--set`,
    and you flag it as your wording before the video is posted. Numbers on screen must be real (from the owner or the
@@ -37,7 +37,7 @@ All 42 take a while: start with `--only` a few, or `--sheet-only`. Read `contact
 5. **Check:** `.venv/bin/python effects/fx.py sheet <video> <name>@<when> [...]` (a contact sheet in seconds, path
    printed). Read it and fix the moment or settings first.
 6. **Render:** `.venv/bin/python effects/fx.py apply <video> <name>@<when> [...]`, which writes
-   `<shoot>/Style Tests/<video>_<effects>_vN.mp4` and never overwrites. Open it in Video Review. Then refresh the
+   the project's `Style Tests/<video>_<effects>_vN.mp4` and never overwrites. Open it in Video Review. Then refresh the
    tracker (`library/README.md`).
 
 ## In a new edit (when they make sense)

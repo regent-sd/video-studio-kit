@@ -1,0 +1,29 @@
+{
+ "name": "Warm Soft",
+ "about": "A Video Studio look: the settings, and a .cube for each kind of footage. Edit it on the Grade page.",
+ "status": "in review",
+ "made_by": "Claude",
+ "notes": "Warm, soft and slightly matte: rolls off white walls, lifts the blacks a touch, warms wood and skin. Fitted to a warm, matte ffmpeg grade (a 4900 K colour temperature, a gentle curve, a little less saturation) on real footage (within about 1.8 steps of 255).",
+ "settings": {
+  "exposure": -0.02,
+  "contrast": 8.0,
+  "highlights": 9.0,
+  "shadows": 2.0,
+  "whites": -18.0,
+  "blacks": 4.0,
+  "temperature": 21.0,
+  "tint": -4.0,
+  "vibrance": 1.0,
+  "saturation": 8.0,
+  "shadow_hue": 205,
+  "shadow_tint": 0,
+  "highlight_hue": 38,
+  "highlight_tint": 0,
+  "fade": 22.0,
+  "strength": 100
+ },
+ "trims": {},
+ "created": "",
+ "updated": "",
+ "engine": 4
+}

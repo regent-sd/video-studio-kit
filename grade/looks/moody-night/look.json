@@ -1,0 +1,29 @@
+{
+ "name": "Moody Night",
+ "about": "A Video Studio look: the settings, and a .cube for each kind of footage. Edit it on the Grade page.",
+ "status": "in review",
+ "made_by": "Claude",
+ "notes": "Darker, cooler and less colourful, with blue-teal shadows: night scenes and dim rooms.",
+ "settings": {
+  "exposure": -0.3,
+  "contrast": 32.0,
+  "highlights": 0,
+  "shadows": -10.0,
+  "whites": 0,
+  "blacks": -15.0,
+  "temperature": -14.0,
+  "tint": 0,
+  "vibrance": 0,
+  "saturation": -26.0,
+  "shadow_hue": 205.0,
+  "shadow_tint": 32.0,
+  "highlight_hue": 35.0,
+  "highlight_tint": 10.0,
+  "fade": 4.0,
+  "strength": 100
+ },
+ "trims": {},
+ "created": "",
+ "updated": "",
+ "engine": 4
+}

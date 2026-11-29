@@ -2,7 +2,7 @@
 
 Not an effect: catalog/__init__.py skips files that start with an underscore.
 """
-import os, math, atexit, subprocess, functools
+import os, sys, math, atexit, subprocess, functools
 import numpy as np
 from PIL import Image, ImageFilter, ImageDraw
 from core import W, H, FPS, f32, clamp, CONTENT
@@ -208,12 +208,21 @@ def rim(mask, width=7.0, top=0.6):
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi", ".mts"}
 
 def media_path(p):
-    """A path from a setting: absolute, ~, or relative to the content folder (studio.json)."""
+    """A path from a setting: absolute, ~, or relative to the content folder (studio.json), the way the Footage Log
+    names files. A path from before the move to homes still finds its file (library/homes.py abspath)."""
     if not p: return None
     p = os.path.expanduser(str(p))
     if os.path.exists(p): return p
     q = os.path.join(CONTENT, p)
-    return q if os.path.exists(q) else None
+    if os.path.exists(q): return q
+    try:
+        lib = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "library")
+        if lib not in sys.path: sys.path.insert(0, lib)
+        import homes
+        m = str(homes.abspath(p))
+        return m if os.path.exists(m) else None
+    except Exception:
+        return None
 
 def cover(im, size, cx=0.5, cy=0.5):
     """Crop-fill a PIL image to size (w, h) around (cx, cy) (0-1 of the image)."""

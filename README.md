@@ -13,7 +13,12 @@ What's inside:
 - **Your brand and voice**: colours, fonts, logo, keep-out list and how you sound, set up by a short interview. `setup/BRAND-SETUP.md`
 - **Your voice clone**: made by you in the free VoiceStudio app, used by Claude for voiceovers from scripts you approve. `setup/VOICE-STUDIO.md`
 - **Product walkthrough videos**: narrated how-to videos of your own app, from script to voiceover to scripted screen recording to finished film. `walkthrough/README.md`
+- **Grade**: the studio's own colour grader, with live before and after on any clip, camera matching, saved looks and LUTs for other editors. `grade/README.md`
+- **Radar**: which reels are breaking out in the accounts you watch, scored out of 100, with breakdowns of the ones worth remaking, and your own reels graded against your usual. `radar/README.md`
+- **Parts**: reference reels split into their pieces (structure, hook, pacing, colour, transitions, sound…) so a new edit can take one piece from one reel and another from the next. `parts/README.md`
+- **Video Studio for Mac**: the pages in their own Mac app with a Dock icon. `mac-app/README.md`
 - **House rules** that came from many rounds of real editing notes: adopt them, edit them, or start clean. `rules/README.md`
+- **Two Macs** (optional): keep the studio the same on a desktop and a laptop through your own private repo. `setup/TWO-MACS.md`
 
 ## Get started
 

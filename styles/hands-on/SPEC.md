@@ -1,10 +1,10 @@
 # Hands-On Classic edit spec
 
 A spec is one JSON file per reel. The spec *is* the edit: build it again any time and you get the same reel.
-`example-spec.json` is a full example for the demo shoot; `build_reel.py --starter "<shoot>"` prints one made from a shoot's clips.
+`example-spec.json` is a full example for the demo shoot; `build_reel.py --starter "<project>"` prints one made from a project's clips.
 
 ```
-.venv/bin/python styles/hands-on/build_reel.py my-reel.json            # -> <shoot>/Style Tests/<name>_vN.mp4
+.venv/bin/python styles/hands-on/build_reel.py my-reel.json            # -> <project>/Style Tests/<name>_vN.mp4
 .venv/bin/python styles/hands-on/build_reel.py my-reel.json --out FILE  # somewhere else (never overwrites)
 ```
 
@@ -14,9 +14,10 @@ A spec is one JSON file per reel. The spec *is* the edit: build it again any tim
 |---|---|
 | `name` | File name stem of the video (a version number is added: `_v1`, `_v2`…). Default: the spec's file name. |
 | `notes` | Free text: what the reel is, what was decided. Not used by the builder. |
-| `shoot` | The shoot folder: `"2026-03-14 Kitchen Remodel"`, a path, or just a title (`"Demo Shoot"` finds the newest shoot with that title). |
+| `shoot` | The video project: `"2026-03-14 Kitchen Remodel"`, a path, or just a title (`"Demo Shoot"` finds the newest project with that title). Clips are looked for in its footage, then in every `Footage/` folder. |
 | `brand` | `brands/<slug>`: colours, fonts, logo, end line and grade. Default: the default brand. |
-| `sources` | `{alias: {"path": ..., "camera": "cam" or "pov", "grade": ...}}`. `path` is a file name or a path inside the shoot's `Raw/` (`"POV/hands.mp4"`). `camera: "pov"` is a head-mounted or glasses camera (gentler sharpening). `grade`: `"window"` (bright window behind: highlights roll off), `"none"`, or another look (`warm`, `neutral`, `cool`, `punchy`). |
+| `sources` | `{alias: {"path": ..., "camera": "cam" or "pov", "grade": ...}}`. `path` is a clip's file name, or a path inside the content folder (`"Footage/2026/2026-03-14/POV/hands.mp4"`). `camera: "pov"` is a head-mounted or glasses camera (gentler sharpening). `grade`: `"window"` (bright window behind: highlights roll off), `"none"`, another look (`warm`, `neutral`, `cool`, `punchy`), or `"look:<name>"` for a look saved on the Grade page. |
+| `grade` | `"look:<name>"`: a look saved on the Grade page (`grade/README.md`) for every source that doesn't name its own grade, with each clip's camera conversion and trim. |
 | `source` | One clip for every segment, instead of `sources`. |
 | `caption_style` | `"block"` (words on a block of the brand's background colour) or `"plain"` (white with a soft shadow). Default: the brand's `captions.on_footage`. |
 | `music_file` | A track you picked for this video: a file in the music library (`studio.json` → `music_library`) or a path. `"track.wav@12.5"` starts 12.5 s in. A list plays the tracks in order (for long videos); only the last is cut. No `music_file`, no music. |

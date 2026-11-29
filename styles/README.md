@@ -29,29 +29,29 @@ Work and cache folders (`<style>/work/`, `<style>/cache/`, or under `work_dir` i
 
 ```
 # Fast Cut (Dark skin by default; --skin brand for the brand's)
-.venv/bin/python styles/fastcut/example.py --footage "<shoot>" --sheet          # one frame per scene, under a minute
-.venv/bin/python styles/fastcut/example.py --footage "<shoot>" --plan           # the scenes, rhythm notes, text nobody said
-.venv/bin/python styles/fastcut/example.py --footage "<shoot>"                  # the full render
-.venv/bin/python styles/fastcut/example.py --footage "<shoot>" --skin brand --effect "todo@3-7" --music "my-track.wav"
+.venv/bin/python styles/fastcut/example.py --footage "<project>" --sheet          # one frame per scene, under a minute
+.venv/bin/python styles/fastcut/example.py --footage "<project>" --plan           # the scenes, rhythm notes, text nobody said
+.venv/bin/python styles/fastcut/example.py --footage "<project>"                  # the full render
+.venv/bin/python styles/fastcut/example.py --footage "<project>" --skin brand --effect "todo@3-7" --music "my-track.wav"
 
 # Talking Head Classic, then check its words
-.venv/bin/python styles/talking-head/example_reel.py --footage "<shoot>" --title "Three things nobody tells you"
-.venv/bin/python styles/talking-head/verify.py "<shoot folder>/Style Tests/<name>_v1.mp4"
+.venv/bin/python styles/talking-head/example_reel.py --footage "<project>" --title "Three things nobody tells you"
+.venv/bin/python styles/talking-head/verify.py "<content>/Videos/<project>/Style Tests/<name>_v1.mp4"
 
 # Hands-On Classic
 .venv/bin/python styles/hands-on/build_reel.py styles/hands-on/example-spec.json
-.venv/bin/python styles/hands-on/build_reel.py --starter "<shoot>" > my-reel.json
+.venv/bin/python styles/hands-on/build_reel.py --starter "<project>" > my-reel.json
 
 # A cover, and the sample sheets
 .venv/bin/python styles/cover.py "<video>" --at 3.2 --title "THE BIG|IDEA" --skin brand
-.venv/bin/python styles/make_samples.py --footage "<shoot>/Raw" --out "<shoot>/Style Tests/Samples" [--brand my-brand]
+.venv/bin/python styles/make_samples.py --footage "<project>" --out "<content>/Videos/<project>/Style Tests/Samples" [--brand my-brand]
 ```
 
-`--footage` takes a shoot name (`"2026-03-14 Kitchen Remodel"`), a shoot folder, its `Raw/` folder or any folder of clips. A clip needs a transcript (`<clip>.words.txt`, made by the Footage Log); the builders make one with `whisper-cli` if it's missing.
+`--footage` takes a project's name (`"2026-03-14 Kitchen Remodel"`: the clips whose log card names that project, plus unassigned clips filmed on its first day), a day (`"2026-03-14"`) or any folder of clips. A clip needs a transcript (made by the Footage Log, in `Footage Log/Cards/`); the builders make one with `whisper-cli` if it's missing. An older kit's `"<shoot>/Raw"` still works.
 
 ## What every builder does
 
-- Writes the video to `<shoot>/Style Tests/<name>_vN.mp4`, never over an existing file (`--out` puts it elsewhere, and refuses an existing name too).
+- Writes the video to its project's `Style Tests/<name>_vN.mp4`, never over an existing file (`--out` puts it elsewhere, and refuses an existing name too).
 - Writes `<video>.words.txt` (every word the video should say, for `verify.py`), the build record in its work folder (`work/<name>/<video>.build.json` and the separate sound tracks), and the video's sound and effects maps beside it, so Video Review's rows fill in by themselves. A line starting `[build record]` says what happened; a problem there never touches the video.
 - Records the raw seconds it used, so the Footage Log knows what each video used.
 - Writes the sound-effect moments to `work/<name>/sfx_events.json` for the sound-effects pass (`sound/README.md`).

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Leak check: stop personal details, private paths and media from going into the repo.
 
-    python3 scripts/leak_check.py            # check every file in the kit
+    python3 scripts/leak_check.py            # check every file git would commit (all files outside a git repo)
     python3 scripts/leak_check.py --staged   # only what's staged for commit (the git hook runs this)
 
 What it looks for:
@@ -71,6 +71,13 @@ def files_to_check(staged: bool) -> list[Path]:
         r = subprocess.run(["git", "diff", "--cached", "--name-only", "--diff-filter=ACMR"],
                            cwd=ROOT, capture_output=True, text=True, check=True)
         return [ROOT / p for p in r.stdout.splitlines() if p]
+    if (ROOT / ".git").exists():
+        # Everything git would commit: tracked files plus new ones it doesn't ignore. Files it ignores
+        # (studio.json, downloaded LUTs, work folders, .DS_Store) can't leak through git, so they're skipped.
+        r = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z"],
+                           cwd=ROOT, capture_output=True, text=True)
+        if r.returncode == 0:
+            return [ROOT / p for p in r.stdout.split("\0") if p]
     out = []
     for dirpath, dirnames, filenames in os.walk(ROOT):
         dirnames[:] = [d for d in dirnames if d not in SKIP_DIRS and not d.endswith(".nosync")]

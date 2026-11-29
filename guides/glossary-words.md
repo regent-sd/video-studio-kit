@@ -10,7 +10,7 @@ How a line is written, so the page can read it: `- **Name** (where it came from,
 - **Skin**: the colours and type a Fast Cut video wears: Dark, or Brand (from the brand's own colours and fonts). (STYLES.md)
 - **Brand**: one folder in `brands/` with a brand's colours, fonts, logo, keep-out list, people rules and voice. Every builder and effect reads it. (brands/README.md)
 - **House rules**: the standing rules Claude follows on every video, before any style or brand rule. (rules/README.md)
-- **Style test**: a new look or version waiting for your OK, saved in the shoot's `Style Tests/` folder. (CLAUDE.md)
+- **Style test**: a new look or version waiting for your OK, saved in the project's `Style Tests/` folder. (CLAUDE.md)
 - **Older version**: an export that a newer version replaced, kept with its review notes in `Older Versions/`. (CLAUDE.md)
 - **Effect**: a named visual effect that can go on any stretch of any video, each with its own slash command. (effects/README.md)
 - **Effects pass**: the sound effects every new video and re-edit gets, only where something on screen causes them, and under the voice. (sound/README.md)

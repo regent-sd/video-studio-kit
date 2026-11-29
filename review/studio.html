@@ -19,6 +19,8 @@
     ['Studio', '/studio', 'M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5'],
     ['Review', '/', 'M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4'],
     ['Footage', '/library', 'M3 8h18v12H3zM6 5h12M8 2h8'],
+    ['Grade', '/grade', 'M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18zM12 3v18M12 8h6M12 12h8.5M12 16h6'],
+    ['Radar', '/radar', 'M12 12l6-6M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5'],
     ['Assets', '/assets', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01']
   ];
   var SUN = 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4';
@@ -49,7 +51,7 @@
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
   if (mq && mq.addEventListener) mq.addEventListener('change', function (e) { if (!saved()) window.studioSetTheme(e.matches ? 'dark' : 'light', false); });
-  // another window or tab switched: follow it
+  // another window switched (the Mac app keeps several open): follow it
   window.addEventListener('storage', function (e) { if (e.key === KEY && (e.newValue === 'light' || e.newValue === 'dark')) window.studioSetTheme(e.newValue, false); });
 })();
 </script>
@@ -229,7 +231,7 @@ button.chip:hover { border-color: var(--line-strong); color: var(--text); }
 .err { color: var(--err); }
 
 /* glossary + classroom + ideas */
-.gitem.found { outline: 2px solid var(--accent-bright, #e8743b); outline-offset: 2px; transition: outline-color .4s; }
+.gitem.found, .lesson.found { outline: 2px solid var(--accent-bright, #e8743b); outline-offset: 2px; transition: outline-color .4s; }
 .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 12px; }
 .controls input[type=search] { flex: 1 1 260px; max-width: 420px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 10px; padding: 8px 11px; outline: none; }
 .controls input[type=search]:focus { border-color: var(--accent); }
@@ -255,6 +257,20 @@ button.chip:hover { border-color: var(--line-strong); color: var(--text); }
 .lsecs { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 4px 22px; margin-top: 6px; }
 .lsec h4 { margin: 10px 0 2px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
 .lsec .doc p, .lsec .doc ul { margin: 2px 0 6px; }
+/* parts: the pieces each classroom reel was split into */
+.kindhead { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; margin: 22px 0 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.kindhead h2 { margin: 0; font-size: 17px; text-transform: capitalize; }
+.kindnone { color: var(--faint); font-size: 13px; margin: 0 0 6px; }
+.part .ltop h3 { font-size: 15px; }
+.lsec:has(.tablewrap) { grid-column: 1 / -1; }   /* a section with a table of numbers gets the full width */
+.lsec th, .lsec td { overflow-wrap: normal; word-break: normal; }
+.partkind { font-size: 11.5px; text-transform: uppercase; letter-spacing: .06em; color: var(--faint); }
+.partlinks { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 0; align-items: center; }
+.partlinks .lbl { color: var(--faint); font-size: 12px; text-transform: uppercase; letter-spacing: .06em; margin-right: 2px; }
+a.chip { text-decoration: none; }
+a.chip:hover { border-color: var(--line-strong); color: var(--text); }
+.chipgroup { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 0 0 6px; }
+.chipgroup .lbl { flex: 0 0 92px; color: var(--faint); font-size: 12px; text-transform: capitalize; }
 
 /* guides */
 .guides { display: grid; grid-template-columns: 270px 1fr; gap: 18px; align-items: start; }
@@ -304,6 +320,7 @@ button.chip:hover { border-color: var(--line-strong); color: var(--text); }
       <a data-tab="edits" href="/studio/edits">Edits<span class="count" id="nCards"></span></a>
       <a data-tab="glossary" href="/studio/glossary">Glossary</a>
       <a data-tab="classroom" href="/studio/classroom">Classroom</a>
+      <a data-tab="parts" href="/studio/parts">Parts</a>
       <a data-tab="ideas" href="/studio/ideas">Ideas</a>
       <a data-tab="guides" href="/studio/guides">Guides</a>
       <a data-tab="say" href="/studio/say">What to say</a>
@@ -322,8 +339,11 @@ button.chip:hover { border-color: var(--line-strong); color: var(--text); }
     <a class="tile" href="/library" data-fl-tab="footage"><b>Footage</b><span>Find a clip or a moment in the raw footage.</span></a>
     <a class="tile" href="/library" data-fl-tab="videos"><b>Videos</b><span>What's posted, ready to post or in review.</span></a>
     <a class="tile" href="/assets" id="hAssets" hidden><b>Assets</b><span>Every photo, logo, menu and design file in your asset folders.</span></a>
+    <a class="tile" href="/grade"><b>Grade</b><span>Colour-grade clips live, match one camera to another, and save looks as LUTs.</span></a>
+    <a class="tile" href="/radar"><b>Radar</b><span>Reels breaking out in the accounts you watch, scored and ready to break down.</span></a>
     <a class="tile" href="/studio/glossary"><b>Glossary</b><span>Every effect, style and studio word, with previews.</span></a>
     <a class="tile" href="/studio/classroom"><b>Classroom</b><span>Reels saved for how they're edited: a look, a cut, an effect.</span></a>
+    <a class="tile" href="/studio/parts"><b>Parts</b><span>Those reels split up: structure, colour, transitions, text, sound. Mix them in a new edit.</span></a>
     <a class="tile" href="/studio/ideas"><b>Ideas</b><span>Reels saved for what they say: what to make, and how to plan and shoot it.</span></a>
     <a class="tile" href="/studio/guides"><b>Guides</b><span>How you like a story told, and how the tools work.</span></a>
     <a class="tile" href="/studio/say"><b>What to say to Claude</b><span>The phrases that work, ready to copy.</span></a>
@@ -391,8 +411,10 @@ button.chip:hover { border-color: var(--line-strong); color: var(--text); }
     </div>
 
     <div class="field"><span class="lab">References</span>
-      <small>Classroom reels and effects you'd like. Claude still proposes each effect with its moment, and you decide.</small>
+      <small>Classroom reels, parts and effects you'd like. Claude still proposes each one with its moment, and you decide.</small>
       <div class="sub">Classroom</div><div class="chips" data-many="classroom" id="chClass"></div>
+      <div class="sub">Parts <span class="faint" style="text-transform:none;letter-spacing:0">· take the structure from one reel, the colour from another. <a href="/studio/parts" target="_blank" rel="noopener">See them all</a></span></div>
+      <div data-many="parts" id="chParts"></div>
       <div class="sub">Effects</div>
       <div class="controls" style="margin-bottom:6px"><input type="search" id="fxFilter" placeholder="Filter effects"></div>
       <div class="chips" data-many="effects" id="chFx"></div>
@@ -421,10 +443,20 @@ button.chip:hover { border-color: var(--line-strong); color: var(--text); }
 <!-- ============ classroom ============ -->
 <section id="v-classroom" hidden>
   <div class="head"><h1>Classroom</h1><span class="muted" id="kCount"></span></div>
-  <p class="intro">Reels saved for how they're edited: a look, a cut, an effect, a sound. Claude reads the ones a project card names before planning an edit. Reels saved for what they say are in <a href="/studio/ideas">Ideas</a>. To add one here, tell Claude <code>add this to the classroom: &lt;link&gt;</code></p>
+  <p class="intro">Reels saved for how they're edited: a look, a cut, an effect, a sound. Each one is also split into its <a href="/studio/parts">parts</a>, so an edit can take one piece without the rest. Claude reads the ones a project card names before planning an edit. Reels saved for what they say are in <a href="/studio/ideas">Ideas</a>. To add one here, tell Claude <code>break this down: &lt;link&gt;</code></p>
   <div class="controls"><input type="search" id="kq" placeholder="Search the classroom" autocomplete="off" spellcheck="false"></div>
   <div class="controls"><div class="filters" id="kTags"></div></div>
   <div id="kList"></div>
+</section>
+
+<!-- ============ parts ============ -->
+<section id="v-parts" hidden>
+  <div class="head"><h1>Parts</h1><span class="muted" id="pCount"></span></div>
+  <p class="intro">Every <a href="/studio/classroom">classroom</a> reel, split into the pieces that make it: how the story is ordered, how it opens, how fast it cuts, how it's filmed, its colour, its transitions, its text, its graphics, its sound and how it ends. Pick parts from different reels on a project card, or tell Claude <code>use the structure from &lt;reel&gt; and the colour from &lt;reel&gt;</code>. To split up a new reel: <code>break this down: &lt;link&gt;</code></p>
+  <div class="controls"><input type="search" id="pq" placeholder="Search the parts" autocomplete="off" spellcheck="false"></div>
+  <div class="controls"><div class="filters" id="pKinds"></div></div>
+  <div class="controls"><div class="filters" id="pStatus"></div></div>
+  <div id="pList"></div>
 </section>
 
 <!-- ============ ideas ============ -->
@@ -488,7 +520,7 @@ const store = { get(k, d) { try { const v = localStorage.getItem('studio.' + k);
                 set(k, v) { try { localStorage.setItem('studio.' + k, JSON.stringify(v)); } catch {} } };
 
 /* ---------- routing ---------- */
-const D = { home: null, options: null, glossary: null, classroom: null, ideas: null, guides: null, dirty: false, card: null };
+const D = { home: null, options: null, glossary: null, classroom: null, parts: null, ideas: null, guides: null, dirty: false, card: null };
 function where() {
   const seg = location.pathname.replace(/\/+$/, '').split('/').slice(2).map(s => { try { return decodeURIComponent(s); } catch { return s; } });
   return { tab: seg[0] || 'home', arg: seg.slice(1).join('/') };
@@ -514,8 +546,8 @@ document.addEventListener('click', e => {
 window.addEventListener('beforeunload', e => { if (D.dirty) { e.preventDefault(); e.returnValue = ''; } });
 function scrollToId(id) { const el = id && document.getElementById(id); if (el) el.scrollIntoView({ block: 'start' }); }
 
-const VIEWS = { home: 'v-home', edits: 'v-edits', new: 'v-card', card: 'v-card', glossary: 'v-glossary', classroom: 'v-classroom', ideas: 'v-ideas', guides: 'v-guides', say: 'v-say' };
-const TITLES = { home: 'Video Studio', edits: 'Edits', new: 'New edit', card: 'Edit card', glossary: 'Glossary', classroom: 'Classroom', ideas: 'Ideas', guides: 'Guides', say: 'What to say' };
+const VIEWS = { home: 'v-home', edits: 'v-edits', new: 'v-card', card: 'v-card', glossary: 'v-glossary', classroom: 'v-classroom', parts: 'v-parts', ideas: 'v-ideas', guides: 'v-guides', say: 'v-say' };
+const TITLES = { home: 'Video Studio', edits: 'Edits', new: 'New edit', card: 'Edit card', glossary: 'Glossary', classroom: 'Classroom', parts: 'Parts', ideas: 'Ideas', guides: 'Guides', say: 'What to say' };
 function render() {
   let { tab, arg } = where();
   if (!VIEWS[tab]) tab = 'home';
@@ -524,7 +556,7 @@ function render() {
   $$('#tabs a').forEach(a => a.classList.toggle('on', a.dataset.tab === navTab));
   document.title = TITLES[tab] + (tab === 'home' ? '' : ' · Video Studio');
   ({ home: showHome, edits: showEdits, new: () => showCard(''), card: () => showCard(arg), glossary: showGlossary,
-     classroom: showClassroom, ideas: showIdeas, guides: () => showGuides(arg), say: showSay })[tab]();
+     classroom: showClassroom, parts: showParts, ideas: showIdeas, guides: () => showGuides(arg), say: showSay })[tab]();
 }
 
 /* ---------- home ---------- */
@@ -598,6 +630,19 @@ function chipButtons(el, items, values) {
     return `<button type="button" class="chip${on ? ' on' : ''}" data-v="${esc(v)}" aria-pressed="${on}">${esc(label)}</button>`;
   }).join('') || '<span class="faint small">Nothing to pick from yet.</span>';
 }
+function partChips(el, o, values) { // one row of chips per kind, so a card can take each kind from a different reel
+  const all = o.parts || [];
+  const gone = values.filter(v => !all.some(p => p.id === v)).map(v => ({ id: v, title: v + ' (file not found)', kind: 'other' }));
+  const kinds = [...(o.part_kinds || []), 'other'];
+  el.innerHTML = kinds.map(k => {
+    const list = [...all, ...gone].filter(p => p.kind === k);
+    if (!list.length) return '';
+    return `<div class="chipgroup"><span class="lbl">${esc(k)}</span>` + list.map(p => {
+      const on = values.includes(p.id);
+      return `<button type="button" class="chip${on ? ' on' : ''}" data-v="${esc(p.id)}" aria-pressed="${on}" title="${esc(p.status || '')}">${esc(p.title)}</button>`;
+    }).join('') + '</div>';
+  }).join('') || '<span class="faint small">No parts saved yet.</span>';
+}
 function segValue(name) { const b = $(`[data-one="${name}"] button.on`); return b ? b.dataset.v : ''; }
 function chipValues(name) { return $$(`[data-many="${name}"] .chip.on`).map(b => b.dataset.v); }
 function setState(text, cls) { for (const id of ['#cState', '#cState2']) { $(id).textContent = text; $(id).className = 'state' + (cls ? ' ' + cls : ''); } }
@@ -620,7 +665,7 @@ async function showCard(id) {
   let o;
   try { o = await loadOptions(); } catch (e) { $('#cErr').textContent = "Couldn't load the form: " + e.message; $('#cErr').hidden = false; return; }
   let c = { title: '', brand: '', brand_other: '', style: '', shoots: [], clips: '', vision: '', script: '', length: '', platform: '',
-            must_keep: '', must_avoid: '', classroom: [], effects: [], references: '', status: 'new' };
+            must_keep: '', must_avoid: '', classroom: [], parts: [], effects: [], references: '', status: 'new' };
   if (id) {
     try { c = Object.assign(c, await api('/api/studio/card?id=' + enc(id))); }
     catch (e) { $('#cHead').textContent = 'Card not found'; $('#cErr').textContent = e.message; $('#cErr').hidden = false; $('#cardForm').querySelectorAll('.field').forEach(f => f.hidden = true); return; }
@@ -639,6 +684,7 @@ async function showCard(id) {
   const shoots = [...new Set([...(c.shoots || []), ...o.shoots])];
   chipButtons($('#chShoots'), shoots, c.shoots || []);
   chipButtons($('#chClass'), o.classroom, c.classroom || []);
+  partChips($('#chParts'), o, c.parts || []);
   chipButtons($('#chFx'), o.effects, c.effects || []);
   $('#fxFilter').value = '';
   showTell(id ? c.title : '');
@@ -657,7 +703,7 @@ async function saveCard(e) {
   const body = {};
   for (const k of ['title', 'brand_other', 'clips', 'vision', 'script', 'length', 'must_keep', 'must_avoid', 'references', 'platform']) body[k] = f.elements[k].value;
   body.brand = segValue('brand'); body.style = segValue('style'); body.status = segValue('status') || 'new';
-  body.shoots = chipValues('shoots'); body.classroom = chipValues('classroom'); body.effects = chipValues('effects');
+  body.shoots = chipValues('shoots'); body.classroom = chipValues('classroom'); body.parts = chipValues('parts'); body.effects = chipValues('effects');
   if (D.card) { body.id = D.card.id; body.seen_updated = D.card.updated || ''; }
   if (!body.title.trim()) { $('#cErr').textContent = 'Give the edit a title first.'; $('#cErr').hidden = false; f.elements.title.focus(); return; }
   $('#cErr').hidden = true;
@@ -785,6 +831,7 @@ function makeShelf(key, o) {
         ${e.link ? `<a href="${esc(e.link)}" target="_blank" rel="noopener">Open the reel</a>` : `<span class="faint small">${esc(e.link_note)}</span>`}</div>
       <div class="chips" style="margin:6px 0 0">${e.tags.map(t => `<button class="chip" data-tag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
       <div class="lsecs">${e.sections.map(s => `<div class="lsec"><h4>${esc(s.title)}</h4><div class="doc">${s.html}</div></div>`).join('')}</div>
+      ${e.parts && e.parts.length ? `<div class="partlinks"><span class="lbl">Its parts</span>${e.parts.map(p => `<a class="chip" href="/studio/parts#${esc(p.id)}"><span class="faint">${esc(p.kind)}:</span> ${esc(p.title)}</a>`).join('')}</div>` : ''}
       <div class="gmeta faint small">${esc(e.file)}</div>
     </article>`).join('') || `<p class="empty">${C.entries.length ? 'Nothing matches.' : esc(o.empty)}</p>`;
   }
@@ -804,6 +851,56 @@ const showClassroom = makeShelf('classroom', { api: '/api/studio/classroom', q: 
   name: 'the classroom', empty: 'No editing references yet.' });
 const showIdeas = makeShelf('ideas', { api: '/api/studio/ideas', q: '#iq', tags: '#iTags', list: '#iList', count: '#iCount',
   name: 'the ideas', empty: 'No ideas saved yet.' });
+
+/* ---------- parts: each classroom reel split into its pieces ---------- */
+const PS = { kind: '', status: '' };
+const PART_BADGE = { noted: ['plain', 'Noted'], 'in review': ['review', 'In review'], approved: ['ok', 'Approved'] };
+function drawParts() {
+  const P = D.parts;
+  $('#pKinds').innerHTML = `<button data-k="" class="${PS.kind ? '' : 'on'}">All kinds</button>` +
+    P.kinds.map(k => `<button data-k="${esc(k.id)}" class="${PS.kind === k.id ? 'on' : ''}" title="${esc(k.about)}">${esc(k.id)} ${k.count}</button>`).join('');
+  $('#pStatus').innerHTML = `<button data-s="" class="${PS.status ? '' : 'on'}">Any status</button>` +
+    P.statuses.map(st => `<button data-s="${esc(st)}" class="${PS.status === st ? 'on' : ''}">${esc(PART_BADGE[st][1])} ${P.status_counts[st] || 0}</button>`).join('');
+  const ws = $('#pq').value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const list = P.entries.filter(e => (!PS.kind || e.kind === PS.kind) && (!PS.status || e.status === PS.status) &&
+    (!ws.length || ws.every(w => (e.search || '').toLowerCase().includes(w))));
+  $('#pCount').textContent = `${list.length} of ${P.entries.length} parts`;
+  const filtered = PS.kind || PS.status || ws.length;
+  $('#pList').innerHTML = P.kinds.filter(k => !PS.kind || k.id === PS.kind).map(k => {
+    const mine = list.filter(e => e.kind === k.id);
+    if (!mine.length && filtered && !(PS.kind && !PS.status && !ws.length)) return '';
+    return `<div class="kindhead"><h2>${esc(k.id)}</h2><span class="muted">${esc(k.about)}</span></div>` +
+      (mine.map(partCard).join('') || '<p class="kindnone">None saved yet.</p>');
+  }).join('') || '<p class="empty">Nothing matches.</p>';
+}
+function partCard(e) {
+  const b = PART_BADGE[e.status] || PART_BADGE.noted;
+  const from = e.from.map(r => r.known ? `<a class="chip" href="/studio/classroom#${esc(r.id)}">${esc(r.title)}</a>` : `<span class="chip" title="No classroom card with this name">${esc(r.title)}</span>`).join('');
+  const built = e.built.length
+    ? e.built.map(x => x.href ? `<a class="chip" href="${esc(x.href)}">${esc(x.label)}${x.what ? ` <span class="faint">(${esc(x.what)})</span>` : ''}</a>` : `<span class="chip">${esc(x.label)}${x.what ? ` <span class="faint">(${esc(x.what)})</span>` : ''}</span>`).join('')
+    : `<span class="faint small">${esc(e.built_note)}</span>`;
+  return `<article class="lesson part" id="${esc(e.id)}">
+    <div class="ltop"><h3>${esc(e.title)}</h3><span class="badge ${b[0]}">${b[1]}</span><span class="faint small">added ${esc(e.added || 'date not recorded')}</span>
+      <button class="linkbtn" data-copy="${esc(e.id)}" title="Copy this part's name, to paste to Claude">Copy its name</button></div>
+    ${e.kind_note ? `<div class="gmeta err">${esc(e.kind_note)}</div>` : ''}
+    <div class="lsecs">${e.sections.map(s => `<div class="lsec"><h4>${esc(s.title)}</h4><div class="doc">${s.html}</div></div>`).join('')}</div>
+    <div class="partlinks"><span class="lbl">From</span>${from || '<span class="faint small">no reel recorded</span>'}</div>
+    <div class="partlinks"><span class="lbl">Built as</span>${built}</div>
+    <div class="gmeta faint small">${esc(e.file)}</div>
+  </article>`;
+}
+$('#pKinds').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; PS.kind = b.dataset.k; drawParts(); });
+$('#pStatus').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; PS.status = b.dataset.s; drawParts(); });
+$('#pq').addEventListener('input', () => { if (D.parts) drawParts(); });
+async function showParts() {
+  if (!D.parts) {
+    try { D.parts = await api('/api/studio/parts'); }
+    catch (e) { $('#pList').innerHTML = `<p class="empty">Couldn't load the parts: ${esc(e.message)}</p>`; return; }
+  }
+  if (location.hash) { PS.kind = ''; PS.status = ''; $('#pq').value = ''; }
+  drawParts();
+  if (location.hash) setTimeout(() => { const el = document.getElementById(location.hash.slice(1)); if (el) { el.scrollIntoView({ block: 'start' }); el.classList.add('found'); } }, 30);
+}
 
 /* ---------- guides ---------- */
 async function showGuides(key) {

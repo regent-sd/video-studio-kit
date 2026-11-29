@@ -11,7 +11,7 @@ This folder starts empty. Your cards are yours: keep them out of a shared copy o
 | `title` | The edit's name |
 | `brand`, `brand_other` | The brand's folder name in `brands/` (for example `example-brand`), or `Other` with its name in `brand_other` |
 | `style` | One of the styles in `STYLES.md` (Fast Cut once per skin: `Fast Cut – Dark skin`, `Fast Cut – Brand skin`; `Talking Head Classic`; `Hands-On Classic`), or `Ask me`. A card saved with no style says "Ask me": there's no default style |
-| `shoots`, `clips` | The shoot folders, and clip refs pasted from the Footage tab's **Copy ref**, one per line |
+| `shoots`, `clips` | The video projects (`Videos/<project>`), and clip refs pasted from the Footage tab's **Copy ref**, one per line |
 | `vision` | What the video is for and how it should feel |
 | `script` | The script or talking points |
 | `length`, `platform` | How long, and where it goes |

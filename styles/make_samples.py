@@ -3,7 +3,7 @@
 
     .venv/bin/python styles/make_samples.py --footage <folder> --out <folder> [--brand SLUG] [--only a,b]
 
-    --footage   a shoot, its Raw/ folder, or any folder of clips (searched through subfolders)
+    --footage   a project, a day (YYYY-MM-DD) or any folder of clips (searched through subfolders)
     --out       where the sheets go (made if missing); a sheet from an earlier run is replaced
     --brand     the brand for the Brand skin and Hands-On Classic (default: the default brand)
     --only      some of: fastcut-dark, fastcut-brand, talking-head, hands-on

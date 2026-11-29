@@ -213,7 +213,7 @@ It writes `<work>/films/<name>/`, runs `hyperframes check`, and renders `<work>/
 - Look at **every** contact sheet: the cursor goes where the voice says, nothing private or real is on screen, captions don't hide what's being clicked, the step labels match.
 - It flags dead air (over 1.5 s of silence), black frames and loudness out of range.
 - Listen to the whole film, or have the owner do it. The voice, the clicks and any music must be right before it goes anywhere.
-- Then show the MP4 to the owner. To take notes in Video Review, put it in a shoot folder's `Style Tests/` or `Finished/YouTube/`.
+- Then show the MP4 to the owner. To take notes in Video Review, put it in a project's `Videos/<project>/Style Tests/` or `Finished/YouTube/` with `library/finish.py`.
 
 ### 9. Publish
 

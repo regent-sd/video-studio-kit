@@ -27,7 +27,7 @@ a card under your chin, redraw you, or move the camera, and the text it shows is
 **Ask Claude.** Type the effect's command with a video and a moment, or just say it:
 
 ```
-/spotlight "2026-03-14 Kitchen Remodel/Raw/Camera/clip_0012.mp4" at "finally"
+/spotlight "Footage/2026/2026-03-14/Camera/clip_0012.mp4" at "finally"
 /todo <video> at 4.0-9.5
 "put a newspaper effect on the line about opening day"
 /effects                      the list, and which one suits a moment
@@ -47,7 +47,7 @@ a card under your chin, redraw you, or move the camera, and the text it shows is
   `--cx`, `--zoom` crop a horizontal source by hand (default: follow the face).
 - `--skin dark` (the default) or `--skin brand --brand <slug>` (see Skins below).
 - `--set key=value` changes a setting (`effect.key=value` when there are several effects). Values can be JSON.
-- Output: `<shoot>/Style Tests/<video>_<effects>_vN.mp4`, never overwriting. The sound is untouched. Each export is
+- Output: the project's `Style Tests/<video>_<effects>_vN.mp4` (a camera original's project is the one its log card names), never overwriting. The sound is untouched. Each export is
   logged in `<content folder>/Footage Log/effects-applied.json`, so the video tracker knows which raw seconds it used.
 
 **In a new edit.** The style builders put effects on the picture *before* captions and titles, in the edit's own time
@@ -67,7 +67,7 @@ Each item can be `"name@when"`, `("name", start, end)` / `("name", start, end, {
 face) for most effects and a clip without a face as the second shot for the transitions:
 
 ```
-.venv/bin/python effects/make_previews.py --footage "<a shoot>/Raw" --out "<a shoot>/Style Tests/Effects"
+.venv/bin/python effects/make_previews.py --footage "<a project>" --out "<content>/Videos/<a project>/Style Tests/Effects"
 .venv/bin/python effects/make_previews.py --footage <folder> --out <folder> --brand my-brand --only spotlight,news,todo
 ```
 
@@ -229,7 +229,7 @@ When a video moves (to `Finished/` when approved), move its `.effects.json` with
 
 1. **Prep** (`core.prep`, cached in `cache/<key>/`): the stretch is conformed to 1080×1920 at 30 fps. A horizontal
    source is cropped 9:16 around the face. The tracker (`cache/bin/track`, Apple Vision) makes a cutout of the person on
-   every frame and finds the face. Word timings come from the Footage Log transcript (`<clip>.words.txt`) if there is
+   every frame and finds the face. Word timings come from the Footage Log transcript (`Footage Log/Cards/…/<clip>.words.txt`) if there is
    one, else whisper.cpp (`whisper-cli` with the model in `studio.json`'s `whisper_model`, default
    `~/.cache/whisper.cpp/ggml-base.en.bin`). An 18 s stretch preps in about 40 s.
 2. **Render** (`core.render`): frame by frame, each effect's `render(c)` gets a `Ctx` and returns the new frame. Frames
@@ -248,6 +248,6 @@ the tracker) and macOS 14 or later. whisper.cpp only for clips without a transcr
 |---|---|
 | `/effects` | the list, and which effect suits a moment |
 | `/<effect> <video> at "<word>"` | that effect on that video, checked on a sheet, rendered to Style Tests |
-| "preview the effects on my footage" | `make_previews.py` on a shoot's `Raw` folder |
+| "preview the effects on my footage" | `make_previews.py` on a project's footage (`--footage "<project>"`) |
 | "add <effect> to this edit at <moment>" | the effect goes in the builder's effects list, before captions |
 | "approve <effect>" | it moves out of **In review** |

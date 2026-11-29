@@ -1,0 +1,4 @@
+{
+ "_about": "The accounts the Radar watches (radar/README.md). This file ships empty. Your own list is watchlist.json in the radar folder (or in radar.dir from studio.json), made the first time you add an account, and kept out of git: who you watch is yours. Add accounts on the Radar page's Accounts tab, or tell Claude \"watch @handle on the radar\". 40 at most. Each entry: handle, why (your reason), group (a niche, optional), added (date).",
+ "accounts": []
+}

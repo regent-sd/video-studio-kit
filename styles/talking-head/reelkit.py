@@ -4,7 +4,7 @@ word-by-word captions), effects, the final mix and the build record.
 
     import reelkit as rk
     shoot = "2026-03-14 Kitchen Remodel"
-    talk = rk.clip(shoot, "talk.mp4")                      # found in any Raw/<camera>/ folder of the shoot
+    talk = rk.clip(shoot, "talk.mp4")                      # found in the project's footage (any camera folder)
     hands = rk.clip(shoot, "POV/hands.mp4")
     segs = [
         dict(a=[rk.phrase(talk, "so here's the thing", "nobody tells you")], v=[rk.talk(talk)]),
@@ -63,7 +63,7 @@ def clamp(v, a, b): return max(a, min(b, v))
 
 # ---------------------------------------------------------------- clips and shots
 def clip(shoot, name) -> str:
-    """A clip of a shoot by file name or Raw-relative path ("POV/hands.mp4"), from any Raw/ subfolder."""
+    """A clip of a project by file name or "<camera>/<file>" ("POV/hands.mp4"): in its footage, else any Footage folder."""
     return str(paths.find_clip(name, shoot))
 
 

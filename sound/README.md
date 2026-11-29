@@ -7,6 +7,7 @@ Every new video and every re-edit gets a sound-effects pass by default, without 
 | File | What it is |
 |---|---|
 | `soundmap.py` | Saves a finished video's separate sound tracks beside it (`<video>.sound.json`), so Video Review's timeline shows voice, music, footage sound and every sound effect on their own rows |
+| `palette.py` | Soft taps: cuts single real hits out of your recordings and swaps them, in a rotation, for the synthesized pops and ticks in a Real SFX cue sheet ("Soft taps" below) |
 | `README.md` | This page: when effects make sense, how the pass runs, sound maps |
 
 ## Where the sounds come from
@@ -32,6 +33,7 @@ The tools:
 - **With music,** put effects on the beat where possible and never add a rhythm of their own.
 - **Leave quiet moments quiet:** a reveal, a first taste, a reaction, the room sound of a payoff shot.
 - **Variety:** the same file never plays twice in a row.
+- **No one blip everywhere.** uisfx's studio "Select" sound (every `pop` from uisfx) and its "Progress-step" (every `tick`) read as cheap synthesized blips to Earshot, and the same blip on every tag and label gives the pack away. Every uisfx sound reads as synthesized, so for anything a video repeats (tags, labels, pins, panels, tracker steps) use real soft taps from your palette in a rotation ("Soft taps" below).
 - **List them in the hand-off.** Say in a line or two which effects went in and where, so you can cut any of them.
 
 ## By style
@@ -52,18 +54,24 @@ The tools:
    python3 scripts/mix.py WORK/sfx/cues.json --out WORK/sfx/NAME_sfx.mp4 --voice-safe --voice-depth light --sfx-trim-db 8 --target-lufs -14 --ceiling-db -1.5
    python3 scripts/critique.py WORK/sfx/NAME_sfx_resolved_cues.json WORK/sfx/NAME_sfx_sfx_track.wav
    ```
-   Add `--snap-beats` to `mix.py` when the video has music. With `--from-library chime`, quick interface sounds (pops, ticks, clicks) come from uisfx, which varies them across a run, and chimes and everything else come from your library. (`--ui library` takes pops from your library too; use it once the library has plenty of them.)
+   Add `--snap-beats` to `mix.py` when the video has music. With `--from-library chime`, quick interface sounds (pops, ticks, clicks) come from uisfx, and chimes and everything else come from your library. (`--ui library` takes pops from your library too; use it once the library has plenty of them.)
+
+   Once you have a soft-tap palette, swap uisfx's Select pops and Progress-step ticks for it between `from_cues.py` and `mix.py`, and mix the new sheet (give each video its own `--seed`):
+   ```
+   .venv/bin/python sound/palette.py swap WORK/sfx/cues.json WORK/sfx/cues_soft.json --seed 3
+   python3 scripts/mix.py WORK/sfx/cues_soft.json --out WORK/sfx/NAME_sfx.mp4 ...
+   ```
 4. Read the critique and fix its three worst problems, then run `mix.py` and `critique.py` again until it says **PASS** (every score 8 or higher; expect about three rounds). Change one cue with `python3 scripts/sheet.py set WORK/sfx/cues.json --at SECONDS KEY=VALUE`. Common fixes:
    - **A hit piles onto the voice's bass (`low_end`):** `highpass=220 gain_db=-4`, and lower it more if the critique still asks.
    - **An effect on top of a word (`speech`):** `critique.py ... --list` names every one; lower each by the amount it gives (`gain_db=-6`). When two cues sit at the same time, pick one with `--index N`.
    - **A thin hit (`hierarchy`):** `gain_db=6`.
-   - **The same file repeats (`variety`):** let uisfx take the pops (above), or add sounds to the library.
+   - **The same file repeats (`variety`):** swap the pops for the soft-tap rotation (above), or add sounds to the library.
    The skill's `SKILL.md` has the full loop. Every louder step brings a few effects onto words, so expect to trim 3 to 5 per video.
 5. Listen with Earshot: `~/tools/earshot/.venv/bin/earshot timeline WORK/sfx/NAME_sfx.mp4` lists what happens when. Confirm the voice still reads at about −14 LUFS and nothing clips.
 6. Keep the render without effects and Real SFX's own files (`NAME_sfx.mp4`, `NAME_sfx_sfx_ducked.wav`, `NAME_sfx_resolved_cues.json`) in the work folder, so the effects can be turned down or off without a new render, and so the sound map can check the video against them.
 7. Put the version with effects in its shoot with the finishing step:
    ```
-   .venv/bin/python -I library/finish.py WORK/sfx/NAME_sfx.mp4 "<shoot>/Style Tests/<video name>-v1.mp4"
+   .venv/bin/python -I library/finish.py WORK/sfx/NAME_sfx.mp4 "<project>/Style Tests/<video name>-v1.mp4"
    ```
    It refuses if a file of that name is already there (a new version always gets a new name), then writes both maps beside the video: the **sound map** (voice, music with the song's name, footage sound, every sound effect) and the **effects map** (what's on screen over each stretch). They come from the build record the builder kept when it rendered (`../library/README.md`, "Build records"), so there is nothing to type. Last it refreshes the video tracker. If a map can't be made it says why in one line; the video stays in place.
 8. If a file reached the shoot another way, `footage.py index` (run after every export anyway) notices the missing maps and makes them, or lists the videos it couldn't do and why.
@@ -78,7 +86,7 @@ The tools:
 **From the build record (the usual way).** Builders keep a record of each render (`../library/buildrecord.py`): what's on screen over each stretch, the song (its file and name), and small copies of each sound track at its level in the mix in `<render>.tracks/` (one channel, 8 kHz: enough to draw and check, not to listen to). `finish.py` and `footage.py index` make the map from it:
 
 ```bash
-.venv/bin/python -I sound/soundmap.py "<content>/<shoot>/Style Tests/<Name>-v1.mp4"          # --auto is the default
+.venv/bin/python -I sound/soundmap.py "<content>/Videos/<project>/Style Tests/<Name>-v1.mp4"          # --auto is the default
 .venv/bin/python -I sound/soundmap.py "<video>" --show                                       # what a map holds
 ```
 
@@ -88,9 +96,30 @@ It finds the record whose render has the video's exact picture, then the Real SF
 
 **By hand**, when a builder keeps its tracks under other names: `--cues RUN_resolved_cues.json` plus any of `--voice`, `--nat`, `--voice-nat`, `--music` (with `--music-minus` to take a file away from it), `--mix` (everything except the effects; name it with `--mix-name`) and `--sfx-track`. `--music-title` names the song. `--dry-run` checks without writing, `--replace` makes a map again.
 
-**The checks.** It refuses, and writes nothing, when the files don't belong to the video: every file must be the video's length (within 0.15 s), together they must account for at least 97% of the video's sound, and in no quarter second may the files and the video differ (an effect added or taken out shows up here). Each row is drawn at its level in the finished mix, on one scale for the whole video, so a quiet track looks quiet next to a loud one. It never changes a video, a notes file or a work folder, and it refuses videos in a `Raw/` folder.
+**The checks.** It refuses, and writes nothing, when the files don't belong to the video: every file must be the video's length (within 0.15 s), together they must account for at least 97% of the video's sound, and in no quarter second may the files and the video differ (an effect added or taken out shows up here). Each row is drawn at its level in the finished mix, on one scale for the whole video, so a quiet track looks quiet next to a loud one. It never changes a video, a notes file or a work folder, and it refuses camera originals (anything in `Footage/`, or an older kit's `Raw/`).
 
 **When the video moves** (for example to `Finished/` when you approve it), move its `.sound.json` with it. A map whose video was re-rendered under the same name isn't shown (the page says so); make it again with `--replace`.
+
+## Soft taps
+
+A small palette of real hits for the sounds a video repeats, so no single sound carries it. It lives in your sound library, `<sound_library>/palette/soft-taps/` (not in the kit: it's audio):
+
+| Files | For |
+|---|---|
+| `tap_*.wav` (about six) | soft keystrokes and key-release clicks: a tag, label, pin or panel appearing |
+| `knock_*.wav` (one or two) | a soft knock, like a cup or block set down, mixed into the same rotation for weight |
+| `tick_*.wav` (two or three) | quiet clicks for tracker or checklist steps |
+
+Making one (once, for Claude):
+
+1. Cut candidates from real recordings in your library (typing, mouse clicks, a cup set down; a free CC0 starter library has all three):
+   ```
+   .venv/bin/python sound/palette.py cut "<sound_library>/Starter CC0/typing/<file>" "<sound_library>/Starter CC0/click/<file>" ...
+   ```
+   Each hit is cut from just before its onset to at most 180 ms after, faded out and levelled to −6 dBFS, into `palette/soft-taps/candidates/`.
+2. Listen with Earshot: `rank` the candidates, then `describe` the best. Keep ones that read as real, soft and short; drop harsh, ringing or synthetic-sounding ones.
+3. Copy the keepers to `palette/soft-taps/` named `tap_*`, `knock_*` and `tick_*`. `palette.py list` shows what's there.
+4. Optional: ban uisfx's Select in Real SFX so search never offers it (`python3 scripts/taste.py ban "<real-sfx>/vendor/node_modules/uisfx/sounds/studio/select.mp3" --why "synthetic blip"`). The ban doesn't reach uisfx cues a cue sheet names directly, which is why the swap step above is still needed.
 
 ## Adding sounds
 

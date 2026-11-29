@@ -1,0 +1,36 @@
+{
+ "name": "Talking Head Punch",
+ "about": "A Video Studio look: the settings, and a .cube for each kind of footage. Edit it on the Grade page.",
+ "status": "in review",
+ "made_by": "Claude",
+ "notes": "Talking Head Classic's colour as a look (the \"punchy\" grade in styles/stylekit/media.py): deeper blacks, brighter whites, a little more colour. The POV trim is the builder's gentler grade for glasses and head-mounted cameras. Fitted to those ffmpeg chains on real footage (within about 1.6 steps of 255). The builder also sharpens, which a LUT can't.",
+ "settings": {
+  "exposure": 0.05,
+  "contrast": 3.0,
+  "highlights": 3.0,
+  "shadows": 1.0,
+  "whites": 14.0,
+  "blacks": -30.0,
+  "temperature": 3.0,
+  "tint": -7.0,
+  "vibrance": 0,
+  "saturation": 5.0,
+  "shadow_hue": 205,
+  "shadow_tint": 0,
+  "highlight_hue": 38,
+  "highlight_tint": 0,
+  "fade": 0,
+  "strength": 100
+ },
+ "trims": {
+  "pov": {
+   "exposure": -0.1,
+   "temperature": -3.0,
+   "tint": -3.0,
+   "saturation": -3.0
+  }
+ },
+ "created": "",
+ "updated": "",
+ "engine": 4
+}

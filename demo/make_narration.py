@@ -5,15 +5,17 @@
     .venv/bin/python demo/make_narration.py --voice "Daniel" --rate 170
     .venv/bin/python demo/make_narration.py --engine voicestudio     # your VoiceStudio voice (studio.json voice.profile_id)
 
-It writes, in the demo shoot (the newest '<date> Demo Shoot' in your content folder, or --shoot):
-  Raw/Camera/voiceover.wav             the narration, 48 kHz mono
-  Raw/Camera/voiceover.wav.words.txt   when each word is said ('start-end word' per line, seconds)
-  Raw/Camera/talking-head.mp4          the talking take with the narration as its sound (the stock clip has
-                                       none), plus talking-head.mp4.words.txt. The clip as downloaded moves
-                                       to .stock/ in the shoot, and every run starts from that copy.
+It writes, in the demo shoot's footage (Footage/<YYYY>/<day>/ of the newest '<date> Demo Shoot' project, or --shoot;
+demo_common.py):
+  Camera/voiceover.wav                 the narration, 48 kHz mono
+  Camera/talking-head.mp4              the talking take with the narration as its sound (the stock clip has
+                                       none). The clip as downloaded moves to .stock/ in the demo project, and
+                                       every run starts from that copy.
+and each one's word times ('start-end word' per line, seconds) where the Footage Log keeps transcripts:
+  Footage Log/Cards/<YYYY>/<day>/Camera/voiceover.wav.words.txt and talking-head.mp4.words.txt
 
 Options:
-  --shoot DIR        the shoot folder (default: the newest demo shoot; made for today if there's none)
+  --shoot DIR        the demo project folder (default: the newest demo shoot; made for today if there's none)
   --script FILE      the script (default demo/narration.md: the lines under '## Script')
   --engine auto|say|voicestudio   auto (default) uses VoiceStudio when studio.json has voice.profile_id,
                      else macOS say. If VoiceStudio isn't running, auto falls back to say.
@@ -203,7 +205,7 @@ def voice_clip(shoot: Path, clip: dict, wav: Path, words) -> str:
     if words:
         dc.write_words(raw, [w for w in words if w[0] < vid] if vid else words)
     note = f" (the narration runs {aud:.1f} s, the clip {vid:.1f} s: the end is cut)" if vid and aud > vid else ""
-    return f"{clip['camera']}/{raw.name}: the talking take with the narration as its sound{note}"
+    return f"{raw.parent.name}/{raw.name}: the talking take with the narration as its sound{note}"
 
 
 # ------------------------------------------------------------------ main
@@ -220,7 +222,7 @@ def main() -> int:
 
     lines = dc.read_script(Path(a.script).expanduser())
     shoot = dc.shoot_dir(a.shoot, create=True)
-    cam = shoot / "Raw" / "Camera"
+    cam = dc.camera_dir(shoot, "Camera")
     cam.mkdir(parents=True, exist_ok=True)
     out = cam / "voiceover.wav"
     say_(f"Demo shoot: {shoot}")
@@ -244,7 +246,7 @@ def main() -> int:
             how = speak_mac(lines, raw, a.voice, a.rate)
         finish_audio(raw, out)
     dur = dc.probe(out).get("duration", 0)
-    say_(f"Wrote Raw/Camera/{out.name}: {dur:.1f} s, {how}")
+    say_(f"Wrote {out.parent.name}/{out.name} in {out.parent.parent}: {dur:.1f} s, {how}")
 
     words = []
     if not a.no_transcribe:
@@ -253,7 +255,7 @@ def main() -> int:
         words = transcribe(out, model)
         wp = dc.write_words(out, words)
         score = match_score(lines, words)
-        say_(f"Wrote Raw/Camera/{wp.name}: {len(words)} words, {score:.0%} match the script"
+        say_(f"Wrote {wp}: {len(words)} words, {score:.0%} match the script"
              + ("" if score >= 0.85 else " (low: listen to it, or try another --voice)"))
 
     if not a.no_voice_clip:

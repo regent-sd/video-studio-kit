@@ -7,7 +7,7 @@ Add one any time: say **"add a house rule: …"**. Claude adds it under the righ
 ## Always on (the tools rely on these)
 
 - **Never overwrite a reviewed file.** A fix is always a new version (v2, v3…).
-- **Raw footage is never edited.** Camera originals in a shoot's `Raw/` folder stay as they are.
+- **Raw footage is never edited.** Camera originals in `Footage/` stay as they are.
 - **Flag anything Claude wrote** (titles, labels, jokes, explainer text) before you post it.
 - **A plan before a build** for any new video.
 

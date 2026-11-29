@@ -2,7 +2,7 @@
 
 Pages (all of them are studio.html; the page picks its tab from the address):
     /studio  /studio/edits  /studio/new  /studio/card/<id>  /studio/glossary
-    /studio/classroom  /studio/ideas  /studio/guides[/<key>]  /studio/say
+    /studio/classroom  /studio/parts  /studio/ideas  /studio/guides[/<key>]  /studio/say
 API:
     GET  /api/studio/home        what needs you: cards in progress, open notes, tracker
     GET  /api/studio/options     choices for the project card form
@@ -11,6 +11,7 @@ API:
     POST /api/studio/card        create (no id) or save (with id) a card
     GET  /api/studio/glossary    every named thing, built from the files that define it
     GET  /api/studio/classroom   the editing references in classroom/*.md (reels saved for how they're cut)
+    GET  /api/studio/parts       the parts those reels were split into, parts/*.md (structure, grade, transitions...)
     GET  /api/studio/ideas       the content references in ideas/*.md (reels saved for what they say)
     GET  /api/studio/guides      the guides and READMEs the Guides tab can show
     GET  /api/studio/guide?key=  one of them, as HTML
@@ -42,6 +43,7 @@ import studio_config as sc  # noqa: E402
 
 CARDS = STUDIO / "cards"
 CLASSROOM = STUDIO / "classroom"   # editing references: read when planning an edit
+PARTS = STUDIO / "parts"           # the parts each classroom reel was split into: one file per part (parts/README.md)
 IDEAS = STUDIO / "ideas"           # content references: what to make and how to plan it; never an editing reference
 GUIDES = STUDIO / "guides"
 EFFECTS = STUDIO / "effects"
@@ -57,15 +59,29 @@ PLATFORMS = ["Instagram Reel", "TikTok", "YouTube Short", "YouTube", "Instagram 
 
 TEXT_LIMITS = {"title": 120, "brand_other": 80, "clips": 6000, "vision": 6000, "script": 12000, "length": 60,
                "must_keep": 4000, "must_avoid": 4000, "references": 4000}
-LIST_LIMITS = {"shoots": (20, 120), "classroom": (40, 80), "effects": (60, 40)}
+LIST_LIMITS = {"shoots": (20, 120), "classroom": (40, 80), "parts": (40, 80), "effects": (60, 40)}
+# The ten kinds of part, in the order the page shows them (parts/README.md has the same table)
+PART_KINDS = [
+    ("structure", "The order the story is told in, and how long each section runs"),
+    ("hook", "The first one to three seconds: what's shown and said"),
+    ("pacing", "How long shots last, and where the edit speeds up or slows"),
+    ("shots", "How it's filmed: framing, angle, movement, light"),
+    ("grade", "The colour: brightness, contrast, warmth, how strong the colours are"),
+    ("transitions", "How one shot turns into the next"),
+    ("text", "Captions and titles: wording, size, place, how they move"),
+    ("graphics", "What's added on top of the footage: cards, split screens, cut-outs, effects"),
+    ("sound", "Music, sound effects, how the voice sits"),
+    ("ending", "The last few seconds: the payoff, the ask, the end card"),
+]
+PART_STATUSES = ["noted", "in review", "approved"]
 CARD_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}$")
 NAME_ID = re.compile(r"^[a-z0-9][a-z0-9-]{0,60}$")
 CARDS_LOCK = threading.Lock()
 BODY_LIMIT = 256_000
 
 CARD_ABOUT = ('Project card from the Studio page (/studio). Claude: when you are told "start the card <title>", read this card, '
-              'guides/storytelling.md, rules/house-rules.md, the brand in brands/, the style in STYLES.md and the Glossary '
-              '(/studio/glossary), then propose a plan before building. See CLAUDE.md and cards/README.md.')
+              'guides/storytelling.md, rules/house-rules.md, the brand in brands/, the style in STYLES.md, the Glossary '
+              '(/studio/glossary) and any parts it names (parts/), then propose a plan before building. See CLAUDE.md and cards/README.md.')
 
 # The pages the Guides tab can show: a guide is picked by key, never by a path from the page. "Start here" guides are
 # the ones written for you; the rest explain how the tools work (written for Claude). Brand guides and style READMEs
@@ -79,7 +95,8 @@ GUIDE_FILES = [
     ("start-here", "START-HERE.md", "One page for someone new to the kit", True),
     ("readme", "README.md", "What the kit is and what's in it", True),
     ("styles", "STYLES.md", "The named styles and how each is built", True),
-    ("classroom-how", "classroom/README.md", "How a classroom card is written (reels saved for their editing)", True),
+    ("classroom-how", "classroom/README.md", "How a reel is broken down (reels saved for their editing)", True),
+    ("parts-how", "parts/README.md", "Parts: the ten kinds, how a part is written and used", True),
     ("ideas-how", "ideas/README.md", "How an idea card is written (reels saved for what they say)", True),
     ("cards-how", "cards/README.md", "How project cards are saved", True),
     ("claude", "CLAUDE.md", "Claude's instructions for this kit", False),
@@ -89,6 +106,10 @@ GUIDE_FILES = [
     ("review", "review/README.md", "Video Review: notes at exact moments", False),
     ("library", "library/README.md", "The Footage Log and the video tracker", False),
     ("assets", "assets/README.md", "The Asset Library: photos, logos and design files", False),
+    ("grade", "grade/README.md", "Grade: colour looks, camera conversions and LUTs", False),
+    ("radar", "radar/README.md", "Radar: reels breaking out in the accounts you watch", False),
+    ("mac-app", "mac-app/README.md", "The Video Studio Mac app", False),
+    ("two-macs", "setup/TWO-MACS.md", "Keeping the studio the same on two Macs (optional)", False),
     ("walkthrough", "walkthrough/README.md", "Screen walkthrough videos", False),
     ("demo", "demo/README.md", "The demo: every style and effect on stock footage", False),
     ("install", "setup/INSTALL.md", "Installing the tools", False),
@@ -476,6 +497,7 @@ def clean_card(body, old=None):
     if any("/" in s or "\\" in s for s in c["shoots"]):
         raise ValueError("Shoots: a shoot is a folder name, not a path")
     c["classroom"] = clean_list(body.get("classroom"), LIST_LIMITS["classroom"], "Classroom", NAME_ID)
+    c["parts"] = clean_list(body.get("parts"), LIST_LIMITS["parts"], "Parts", NAME_ID)
     c["effects"] = clean_list(body.get("effects"), LIST_LIMITS["effects"], "Effects", NAME_ID)
     return c
 
@@ -512,7 +534,7 @@ def save_card(body):
         else:
             cid, created, extra = new_card_id(c["title"]), now(), {}
         order = ["title", "brand", "brand_other", "style", "status", "shoots", "clips", "vision", "script", "length",
-                 "platform", "must_keep", "must_avoid", "classroom", "effects", "references"]
+                 "platform", "must_keep", "must_avoid", "classroom", "parts", "effects", "references"]
         d = {"about": CARD_ABOUT, "id": cid, **{k: c[k] for k in order}, **extra, "created": created, "updated": now()}
         write_card(card_path(cid), d)
         return 200, d
@@ -521,8 +543,19 @@ def save_card(body):
 # ---------------------------------------------------------------- footage choices
 
 def shoots(root):
-    """The shoot folders in the content folder: every folder named "YYYY-MM-DD Title", newest first."""
+    """What a card's "shoots" can name: the video projects in every home (<home>/Videos/<name>), newest first.
+    Before the homes layout (library/homes.py) it was every "YYYY-MM-DD Title" folder in the content folder; those
+    still count, so a studio that hasn't moved yet keeps working."""
     names = set()
+    try:
+        import sys
+        lib = str(STUDIO / "library")
+        if lib not in sys.path:
+            sys.path.insert(0, lib)
+        import homes as H
+        names.update(H.project_names())
+    except Exception:  # homes settings unreadable: fall back to the folder names below
+        pass
     try:
         for d in Path(root).iterdir():
             if d.is_dir() and re.match(r"^\d{4}-\d{2}-\d{2} ", d.name):
@@ -677,8 +710,88 @@ def shelf(entries):
             "tags": [t for t, _ in sorted(tags.items(), key=lambda x: (-x[1], x[0]))]}
 
 
+def part_entries(classroom_list=None):
+    """The parts in parts/*.md. Each names the classroom reel(s) it came from on its From line."""
+    reels = {e["id"]: e["title"] for e in (classroom_entries() if classroom_list is None else classroom_list)}
+    kinds = [k for k, _ in PART_KINDS]
+    fx = {f.stem.replace("_", "-") for f in (EFFECTS / "catalog").glob("*.py") if not f.name.startswith("_")} \
+        if (EFFECTS / "catalog").is_dir() else set()
+    styles = {e["name"] for e in style_entries()}
+    looks = STUDIO / "grade" / "looks"
+    out = []
+    if not PARTS.is_dir():
+        return out
+    for f in sorted(PARTS.glob("*.md")):
+        if f.name.lower() == "readme.md" or f.name.startswith("_"):
+            continue
+        text = read(f)
+        fields, sections, cur, body = {}, [], None, []
+        for line in text.splitlines():
+            m = re.match(r"^##\s+(.+?)\s*$", line)
+            if m:
+                if cur:
+                    sections.append((cur, "\n".join(body)))
+                cur, body = m.group(1), []
+                continue
+            if cur is None:
+                m = re.match(r"^\s*[-*]\s+\*\*(.+?):\*\*\s*(.*)$", line)
+                if m:
+                    fields[m.group(1).strip().lower()] = m.group(2).strip()
+                continue
+            body.append(line)
+        if cur:
+            sections.append((cur, "\n".join(body)))
+        kind = fields.get("kind", "").strip().lower()
+        status = fields.get("status", "").strip().lower()
+        built_text = fields.get("built as", "").strip()
+        built = []
+        for tok in re.findall(r"`([^`]+)`", built_text):
+            if tok.startswith("look:"):
+                slug_ = slug(tok[5:])
+                ok = (looks / slug_ / "look.json").is_file()
+                built.append({"label": tok, "href": f"/grade?look={slug_}" if ok else "", "what": "look" if ok else "look (not found)"})
+            elif tok in fx:
+                built.append({"label": tok, "href": f"/studio/glossary#g-{tok}", "what": "effect"})
+            elif tok in styles:
+                built.append({"label": tok, "href": "/studio/guides/styles", "what": "style"})
+            else:
+                built.append({"label": tok, "href": "", "what": ""})
+        out.append({
+            "id": f.stem, "title": first_heading(text, f.stem), "file": f"parts/{f.name}",
+            "kind": kind if kind in kinds else "other", "kind_note": "" if kind in kinds else f"'{kind or 'no kind'}' isn't one of the ten kinds",
+            "status": status if status in PART_STATUSES else "noted",
+            "from": [{"id": r, "title": reels.get(r, r), "known": r in reels}
+                     for r in (x.strip() for x in fields.get("from", "").split(",")) if r],
+            "built": built, "built_note": "" if built else (built_text or "not built"),
+            "added": fields.get("added", ""),
+            "tags": [t.strip().lower() for t in fields.get("tags", "").split(",") if t.strip()],
+            "sections": [{"title": h, "html": md_to_html(b, guide_link_for("parts/x.md"))} for h, b in sections if b.strip()],
+            "text": re.sub(r"\s+", " ", text)[:4000],
+        })
+    out.sort(key=lambda e: (kinds.index(e["kind"]) if e["kind"] in kinds else 99, e["title"].lower()))
+    return out
+
+
+def parts():
+    entries = part_entries()
+    counts = Counter(e["kind"] for e in entries)
+    tags = Counter(t for e in entries for t in e["tags"])
+    return {"kinds": [{"id": k, "about": about, "count": counts.get(k, 0)} for k, about in PART_KINDS]
+                     + ([{"id": "other", "about": "Parts whose kind isn't one of the ten", "count": counts["other"]}] if counts.get("other") else []),
+            "statuses": PART_STATUSES, "status_counts": dict(Counter(e["status"] for e in entries)),
+            "entries": [{k: v for k, v in e.items() if k != "text"} | {"search": e["text"]} for e in entries],
+            "tags": [t for t, _ in sorted(tags.items(), key=lambda x: (-x[1], x[0]))]}
+
+
 def classroom():
-    return shelf(classroom_entries())
+    cl = classroom_entries()
+    by_reel = {}
+    for pt in part_entries(cl):
+        for r in pt["from"]:
+            by_reel.setdefault(r["id"], []).append({"id": pt["id"], "title": pt["title"], "kind": pt["kind"]})
+    for e in cl:
+        e["parts"] = by_reel.get(e["id"], [])
+    return shelf(cl)
 
 
 def ideas():
@@ -928,6 +1041,8 @@ def options(root):
         fx = sorted(f.stem.replace("_", "-") for f in cat.glob("*.py") if not f.name.startswith("_"))
     return {"brands": brand_choices(), "styles": st, "statuses": CARD_STATUSES, "platforms": PLATFORMS,
             "shoots": shoots(root), "classroom": [{"id": e["id"], "title": e["title"]} for e in cl],
+            "parts": [{"id": e["id"], "title": e["title"], "kind": e["kind"], "status": e["status"]} for e in part_entries(cl)],
+            "part_kinds": [k for k, _ in PART_KINDS],
             "effects": fx, "limits": TEXT_LIMITS}
 
 
@@ -978,6 +1093,8 @@ def handle(h, method, u, root, library, tracker, statuses):
         return h.send_json(glossary(root, tracker(), statuses))
     if api == "classroom":
         return h.send_json(classroom())
+    if api == "parts":
+        return h.send_json(parts())
     if api == "ideas":
         return h.send_json(ideas())
     if api == "guides":

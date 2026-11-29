@@ -51,5 +51,23 @@ cards/*
 !cards/README.md
 classroom/*
 !classroom/README.md
+!classroom/breakdown.py
+parts/*
+!parts/README.md
+!parts/.gitkeep
 ideas/*
 !ideas/README.md
+
+# The Radar: the owner's watchlist, readings, breakdowns and own-reel numbers stay theirs
+radar/watchlist.json
+radar/data/
+radar/breakdowns/
+radar/own/
+radar/work/
+
+# Grade: the camera makers' LUTs are downloaded by each owner, and each look's .cube files are rebuilt from look.json
+grade/inputs/*.cube
+grade/looks/*/*.cube
+
+# Claude Code's per-Mac settings
+.claude/settings.local.json

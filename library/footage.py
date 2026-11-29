@@ -3,13 +3,15 @@
 
   .venv/bin/python library/footage.py scan               every raw clip, and whether it has a transcript and a log card
   .venv/bin/python library/footage.py prep [name ...]    transcript + frame sheets + brief for clips with no log card (or the named ones)
-  .venv/bin/python library/footage.py index              rebuild the log index, the video tracker and both CSVs in "<content>/Footage Log"
+  .venv/bin/python library/footage.py index              rebuild each home's log index, video tracker and both CSVs
+  .venv/bin/python library/footage.py where CLIP         where a clip is, and where its log card and transcript go
   .venv/bin/python library/footage.py check              list cards that are missing, broken, or leave gaps in a clip
 
-A raw clip is any video inside a shoot's Raw/ folder, in any subfolder (Raw/Camera, Raw/POV, Raw/Phone, Raw/Screen or
-one of your own); the subfolder's name is the clip's camera. A clip's log card is "<clip>.log.json" next to the clip,
-and its transcript is "<clip>.words.txt" (the format Video Review reads). Frame sheets and briefs go to
-~/.cache/footage-log and can be deleted. See README.md in this folder for the card format and the routine.
+Footage lives in the homes (library/homes.py): <home>/Footage/<YYYY>/<YYYY-MM-DD>/<camera>/<clip>, by the day it was
+filmed, in a camera folder of any name (Camera, POV, Phone, Screen, Photos or your own). A clip's log card is
+<home>/Footage Log/Cards/<same path>.log.json and its transcript the same path .words.txt (the format Video Review
+reads); `footage.py where CLIP` prints both. Each home's Footage Log/ holds its index, tracker and CSVs. Frame sheets
+and briefs go to ~/.cache/footage-log and can be deleted. See README.md in this folder for the card format.
 
 Settings (studio.json): content_root; whisper_model (default ~/.cache/whisper.cpp/ggml-base.en.bin);
 whisper_language (default "en"); timezone (e.g. "America/New_York"; default: this Mac's); people (names of people
@@ -24,14 +26,15 @@ HERE = Path(__file__).resolve().parent
 KIT = HERE.parent
 sys.path.insert(0, str(KIT / "lib"))
 import studio_config as sc  # noqa: E402
+sys.path.insert(0, str(HERE))
+import homes as H  # noqa: E402
 
-ROOT = sc.content_root()
-LOG_DIR = ROOT / "Footage Log"
+ROOT = H.root()                      # every path in an index or tracker is relative to it
+LOG_DIR = H.studio_log()             # the studio's records (usage.json); each home has its own log (H.home(key).log)
 WORK = Path.home() / ".cache" / "footage-log"
-RAW_EXT = {".mp4", ".mov", ".m4v"}
-OUT_EXT = {".mp4", ".mov", ".m4v"}
-SKIP_TOP = {"_To Delete", "Footage Log", ".claude"}
-OUTPUT_DIRS = {"Finished": "finished", "Style Tests": "style test", "Older Versions": "older version"}
+RAW_EXT = H.VIDEO_EXT
+OUT_EXT = H.VIDEO_EXT
+OUTPUT_DIRS = H.OUTPUT_DIRS
 STATUSES = ("in review", "ready to post", "scheduled", "posted", "shelved", "superseded")
 ROLES = {"owner", "staff", "customer", "guest", "child"}
 
@@ -53,63 +56,56 @@ def local_tz():
 
 # ---------------------------------------------------------------- finding clips
 
-def is_raw(rel: Path):
-    parts = rel.parts
-    return (len(parts) > 2 and parts[0] not in SKIP_TOP and "Raw" in parts[1:-1]
-            and rel.suffix.lower() in RAW_EXT and not rel.name.startswith("."))
+def raw_clips(keys=None):
+    """Every camera original video in the homes (or the homes named by key)."""
+    return H.raw_clips(keys)
 
 
-def raw_clips():
-    out = []
-    for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in SKIP_TOP)
-        for f in sorted(filenames):
-            p = Path(dirpath) / f
-            if is_raw(p.relative_to(ROOT)):
-                out.append(p)
-    return out
-
-
-def outputs():
-    out = []
-    for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in SKIP_TOP)
-        rel_dir = Path(dirpath).relative_to(ROOT)
-        if len(rel_dir.parts) < 2 or rel_dir.parts[1] not in OUTPUT_DIRS:
-            continue
-        for f in sorted(filenames):
-            if Path(f).suffix.lower() in OUT_EXT and not f.startswith("."):
-                out.append(Path(dirpath) / f)
-    return out
+def outputs(keys=None):
+    """Every video in a project's Finished/, Latest/, Style Tests/ or Older Versions/ folder."""
+    return H.outputs(keys, OUT_EXT)
 
 
 def find_clip(name):
-    hits = [p for p in raw_clips() if p.name == name or p.stem == name or name in p.name]
+    """A clip by its file name, its name without the extension, part of its name, or its path."""
+    p = H.abspath(name)
+    if p.is_file() and H.is_footage(p):
+        return p
+    clips = raw_clips()
+    hits = [c for c in clips if c.name == name] or [c for c in clips if c.stem == name] \
+        or [c for c in clips if name in c.name or rel(c).endswith(name)]
     if len(hits) != 1:
-        raise SystemExit(f"{name}: {len(hits)} matches")
+        raise SystemExit(f"{name}: {len(hits)} matches" + (": " + ", ".join(rel(c) for c in hits[:6]) if hits else ""))
     return hits[0]
 
 
-def card_path(p): return Path(str(p) + ".log.json")
-def words_path(p): return Path(str(p) + ".words.txt")
-def rel(p): return str(Path(p).relative_to(ROOT))
+def card_path(p): return H.card_path(p)
+def words_path(p): return H.words_path(p)
+def rel(p): return H.rel(p)
 
 
 def work_dir(p):
-    d = WORK / (re.sub(r"[^A-Za-z0-9._-]+", "_", rel(p).split("/")[0]) + "__" + p.stem)
+    key = "__".join(x for x in (H.day_of(p) or H.project_of(p) or "footage", H.camera_of(p), p.stem) if x)
+    d = WORK / re.sub(r"[^A-Za-z0-9._-]+", "_", key)
     d.mkdir(parents=True, exist_ok=True)
     return d
+
+
+def old_layout_warning():
+    old = H.old_layout()
+    if old:
+        print(f"Note: {len(old)} folder(s) are still in the old per-shoot layout and aren't read "
+              f"(e.g. {old[0].name}). Move them with: .venv/bin/python library/move_to_homes.py plan", file=sys.stderr)
 
 
 # ---------------------------------------------------------------- facts about a clip
 
 def camera_of(p, tags):
-    """The Raw subfolder the clip is in (Camera, POV, Phone, Screen or your own name); for a clip straight in Raw/,
-    the camera model the file names, else "Other"."""
-    parts = Path(rel(p)).parts
-    i = parts.index("Raw") if "Raw" in parts else -1
-    if 0 <= i < len(parts) - 2:
-        return parts[i + 1]
+    """The camera folder the clip is in (Footage/<YYYY>/<day>/<camera>/: Camera, POV, Phone, Screen or your own
+    name); for a clip straight in a day folder, the camera model the file names, else "Other"."""
+    cam = H.camera_of(p)
+    if cam:
+        return cam
     for k in ("com.apple.quicktime.model", "model", "com.android.model", "make", "com.apple.quicktime.make"):
         if tags.get(k):
             return str(tags[k]).strip()[:40]
@@ -186,6 +182,7 @@ def read_words(f):
 
 
 def write_words(p, words):
+    words_path(p).parent.mkdir(parents=True, exist_ok=True)
     words_path(p).write_text("".join(f"{a:.2f}-{b:.2f} {w}\n" for a, b, w in words))
 
 
@@ -242,6 +239,7 @@ def transcript(p, info):
     if wp.exists():
         return "existing"
     if not info["has_audio"]:
+        wp.parent.mkdir(parents=True, exist_ok=True)
         wp.write_text("")
         return "no audio"
     if not can_transcribe():
@@ -330,9 +328,13 @@ def prep(p):
     shs, step = sheets(p, info, wd)
     words = read_words(words_path(p)) if words_path(p).exists() else []
     lines = lines_of(words)
+    h = H.home_of(p) or H.default_home()
+    shoot = H.suggest_project(p)
     b = [f"# {p.name}", "",
          f"- File: {rel(p)}",
-         f"- Shoot: {rel(p).split('/')[0]}",
+         f"- Home: {h.name}   Filmed on: {H.day_of(p) or '(not in a day folder)'}",
+         f"- Shoot (the video project it was filmed for): {shoot or '(none found: ask, or use the day)'}",
+         f"- Write the log card to: {card_path(p)}",
          f"- Camera: {info['camera']}   Recorded: {info['recorded']}",
          f"- Length: {fmt(info['duration'])} ({info['duration']} s), {info['width']}x{info['height']} {info['orientation']}, {info['fps']} fps"
          + (", HDR (HLG: frames look flat/grey, that's normal)" if info["hdr"] else ""),
@@ -343,9 +345,9 @@ def prep(p):
     b += ["", "## What's said", ""]
     b += [f"[{fmt(a)}-{fmt(z)}] {t}" for a, z, t in lines] or ["(no speech found)"]
     b += ["", "## Card", "",
-          f"Write {card_path(p).name} next to the clip, in the format in library/README.md (\"Log card format\").",
-          f"Use camera {json.dumps(info['camera'])}, recorded {json.dumps(info['recorded'])}, duration {info['duration']}, "
-          f"orientation {json.dumps(info['orientation'])}."]
+          f"Write {card_path(p)} in the format in library/README.md (\"Log card format\").",
+          f"Use shoot {json.dumps(shoot or H.day_of(p))}, camera {json.dumps(info['camera'])}, recorded "
+          f"{json.dumps(info['recorded'])}, duration {info['duration']}, orientation {json.dumps(info['orientation'])}."]
     (wd / "brief.md").write_text("\n".join(b) + "\n")
     (wd / "probe.json").write_text(json.dumps(info, indent=1))
     return p, how, len(shs)
@@ -353,9 +355,9 @@ def prep(p):
 
 # ---------------------------------------------------------------- index + tracker
 
-def load_cards():
+def load_cards(keys=None):
     cards = []
-    for p in raw_clips():
+    for p in raw_clips(keys):
         cp = card_path(p)
         if cp.exists():
             try:
@@ -369,7 +371,7 @@ def load_cards():
 
 
 def usage_file():
-    return LOG_DIR / "usage.json"
+    return H.studio_log() / "usage.json"
 
 
 def load_usage():
@@ -394,26 +396,48 @@ def guess_platform(p):
 
 
 def shoot_brands(cards):
-    """The brand most of a shoot's log cards name, per shoot."""
+    """The brand most of a shoot's log cards name, per shoot (the project each card was filmed for)."""
     by = {}
     for c in cards:
         if c.get("brand"):
-            by.setdefault(c.get("shoot") or c["path"].split("/")[0], Counter())[c["brand"]] += 1
+            by.setdefault(c.get("shoot") or H.project_of(ROOT / c["path"]), Counter())[c["brand"]] += 1
     return {s: n.most_common(1)[0][0] for s, n in by.items()}
 
 
-def tracker(usage, cards=None):
-    tf = LOG_DIR / "video-tracker.json"
-    old = json.load(open(tf))["videos"] if tf.exists() else []
-    by_file = {v["file"]: v for v in old}
-    by_name = {Path(v["file"]).name: v for v in old}
+LEGACY_TRACKER = ("Before homes", "video-tracker.json")   # where move_to_homes.py keeps the one-folder tracker
+
+
+def _read_rows(f):
+    try:
+        return json.loads(Path(f).read_text()).get("videos") or []
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def _old_rows():
+    """Every tracked video in every home (and the tracker from before the move to homes, first, so a home's own
+    row wins): statuses, dates, links and notes carry over by path, else by file name."""
+    rows = _read_rows(H.studio_log().joinpath(*LEGACY_TRACKER))
+    for h in H.homes():
+        rows += _read_rows(h.log / "video-tracker.json")
+    return rows
+
+
+def tracker(usage, cards=None, h=None, old=None):
+    """Rebuild one home's video tracker (the default home if h isn't given) and its CSV. Returns its rows."""
+    h = h or H.default_home()
+    tf = h.log / "video-tracker.json"
+    old = _old_rows() if old is None else old
+    by_file = {v["file"]: v for v in old if v.get("file")}
+    by_name = {Path(v["file"]).name: v for v in old if v.get("file")}
     brands = shoot_brands(cards if cards is not None else load_cards())
-    default_brand = sc.load().get("default_brand") or ""
+    default_brand = (h.brands[0] if h.brands else "") or sc.load().get("default_brand") or ""
     vids = []
-    for p in outputs():
+    for p in outputs([h.key]):
         r = rel(p)
         prev = by_file.get(r) or by_name.get(p.name) or {}
-        kind = OUTPUT_DIRS[r.split("/")[1]]
+        kind = H.output_kind(p)
+        project = H.project_of(p)
         try:
             info = probe(p)
         except Exception:
@@ -424,12 +448,14 @@ def tracker(usage, cards=None):
         v = {
             "file": r,
             "title": prev.get("title") or re.sub(r"[_-]+", " ", p.stem),
-            "shoot": r.split("/")[0],
+            "shoot": project,
+            "home": h.key,
             "kind": kind,
-            "brand": prev.get("brand") or brands.get(r.split("/")[0]) or default_brand,
+            "brand": prev.get("brand") or brands.get(project) or default_brand,
             "platform": prev.get("platform") or guess_platform(p),
             "style": prev.get("style", ""),
-            "status": prev.get("status") or {"finished": "ready to post", "style test": "in review", "older version": "superseded"}[kind],
+            "status": prev.get("status") or {"finished": "ready to post", "latest": "in review", "style test": "in review",
+                                             "older version": "superseded"}[kind],
             "posted_on": prev.get("posted_on", ""),
             "post_url": prev.get("post_url", ""),
             "length": round(info["duration"], 1),
@@ -444,18 +470,33 @@ def tracker(usage, cards=None):
         vids.append(v)
     order = {s: i for i, s in enumerate(STATUSES)}
     vids.sort(key=lambda v: (v["shoot"], order.get(v["status"], 9), v["file"]))
-    doc = {"about": "Every finished video, style test and older version in the content folder. footage.py index keeps the "
-                    "file list, lengths, covers and clips_used up to date; status, posted_on, post_url, title, brand, style "
-                    "and notes are kept as you set them. Statuses: " + ", ".join(STATUSES) + ".",
-           "updated": dt.datetime.now().isoformat(timespec="seconds"), "videos": vids}
-    tf.write_text(json.dumps(doc, indent=1, ensure_ascii=False))
-    write_tracker_csv(vids)
+    doc = {"about": f"Every finished video, latest and older version and style test in {h.name}'s Videos folder. "
+                    "footage.py index keeps the file list, lengths, covers and clips_used up to date; status, posted_on, "
+                    "post_url, title, brand, style and notes are kept as you set them. Statuses: " + ", ".join(STATUSES) + ".",
+           "updated": dt.datetime.now().isoformat(timespec="seconds"), "home": h.key, "videos": vids}
+    tf.parent.mkdir(parents=True, exist_ok=True)
+    tmp = tf.with_name(tf.name + ".tmp")
+    tmp.write_text(json.dumps(doc, indent=1, ensure_ascii=False))
+    os.replace(tmp, tf)
+    write_tracker_csv(vids, h.log)
     return vids
 
 
-def write_tracker_csv(vids):
-    """Video Tracker.csv in Footage Log: the tracker as a sheet (opens in Numbers, Excel or Google Sheets)."""
-    with open(LOG_DIR / "Video Tracker.csv", "w", newline="") as fh:
+def write_tracker_csv(vids, log_dir=None):
+    """Video Tracker.csv in a home's Footage Log: the tracker as a sheet (opens in Numbers, Excel or Google Sheets).
+    Without log_dir, each home's sheet is written from the rows that name it (their "home")."""
+    if log_dir is None:
+        by = {}
+        for v in vids:
+            by.setdefault(v.get("home") or H.default_home().key, []).append(v)
+        for key, rows in by.items():
+            try:
+                write_tracker_csv(rows, H.home(key).log)
+            except KeyError:
+                continue
+        return
+    Path(log_dir).mkdir(parents=True, exist_ok=True)
+    with open(Path(log_dir) / "Video Tracker.csv", "w", newline="") as fh:
         w = csv.writer(fh)
         w.writerow(["Shoot", "Title", "Status", "Kind", "Brand", "Platform", "Style", "Length (s)", "Posted on", "Post URL",
                     "Caption file", "Cover", "Clips used", "Notes", "File"])
@@ -484,49 +525,72 @@ def _same_video(side_name, video_name):
 def index():
     if not ROOT.is_dir():
         sys.exit(f"The content folder {ROOT} isn't there. Make it, or set content_root in studio.json.")
-    LOG_DIR.mkdir(exist_ok=True)
+    old = H.old_layout()
+    if old:
+        # the old layout's videos aren't read, so a new tracker would drop their statuses, dates and links
+        sys.exit(f"Not indexed: {len(old)} folder(s) are still in the old per-shoot layout (e.g. {old[0].name}), and "
+                 "rebuilding the tracker now would drop their videos' statuses. Nothing was changed. Move them first: "
+                 ".venv/bin/python -I library/move_to_homes.py plan, then apply.")
+    H.studio_log().mkdir(parents=True, exist_ok=True)
     usage = load_usage()
-    cards = load_cards()
-    vids = tracker(usage, cards)
+    old = _old_rows()
+    cards_by_home = {h.key: load_cards([h.key]) for h in H.homes()}
+    all_cards = [c for cs in cards_by_home.values() for c in cs]
+    vids_all, per_home = [], []
+    for h in H.homes():
+        h.log.mkdir(parents=True, exist_ok=True)
+        vids = tracker(usage, all_cards, h, old)
+        vids_all += vids
+        per_home.append((h, vids))
     used_in = {}
-    for v in vids:
+    for v in vids_all:
         for c in v["clips_used"]:
             used_in.setdefault(c["clip"], []).append({"video": Path(v["file"]).name, "file": v["file"], "status": v["status"],
                                                       "from": c["from"], "to": c["to"]})
-    for c in cards:
-        dur = c.get("duration") or 0
-        uses = []
-        for u in used_in.get(c.get("clip"), []):
-            a, z = max(0.0, u["from"]), min(dur, u["to"]) if dur else u["to"]
-            if z - a > 0.05:  # a builder can point a little past the end of a clip
-                uses.append(dict(u, **{"from": round(a, 2), "to": round(z, 2)}))
-        c["used_in"] = uses
-        spans = sorted((u["from"], u["to"]) for u in uses if u["status"] != "superseded")
-        total, end = 0.0, 0.0
-        for a, z in spans:  # each second counts once, however many videos used it
-            if z > end:
-                total += z - max(a, end)
-                end = z
-        c["used_seconds"] = round(total, 1)
-    doc = {"about": "Generated by library/footage.py index from the <clip>.log.json cards. Edit the cards, not this.",
-           "updated": dt.datetime.now().isoformat(timespec="seconds"), "clips": cards}
-    (LOG_DIR / "footage-log.json").write_text(json.dumps(doc, indent=1, ensure_ascii=False))
-    with open(LOG_DIR / "Footage Log.csv", "w", newline="") as fh:
-        w = csv.writer(fh)
-        w.writerow(["Shoot", "Clip", "Camera", "Recorded", "Start", "End", "What happens", "Said", "People", "Tags",
-                    "Good for", "Flags", "Best still", "Used in", "File"])
+    for h, vids in per_home:
+        cards = cards_by_home[h.key]
         for c in cards:
-            ui = "; ".join(sorted({u["video"] for u in c["used_in"]}))
-            for m in c.get("moments", []):
-                w.writerow([c.get("shoot"), c.get("clip"), c.get("camera"), c.get("recorded"), fmt(m.get("start", 0)),
-                            fmt(m.get("end", 0)), m.get("what", ""), m.get("said", ""), ", ".join(m.get("people", c.get("people", []))),
-                            ", ".join(m.get("tags", [])), ", ".join(m.get("use_for", [])), ", ".join(m.get("flags", [])),
-                            fmt(m["best_still"]) if m.get("best_still") is not None else "", ui, c["path"]])
-    print(f"{len(cards)} clips logged, {sum(len(c.get('moments', [])) for c in cards)} moments; {len(vids)} videos tracked")
+            dur = c.get("duration") or 0
+            uses = []
+            for u in used_in.get(c.get("clip"), []):
+                a, z = max(0.0, u["from"]), min(dur, u["to"]) if dur else u["to"]
+                if z - a > 0.05:  # a builder can point a little past the end of a clip
+                    uses.append(dict(u, **{"from": round(a, 2), "to": round(z, 2)}))
+            c["used_in"] = uses
+            spans = sorted((u["from"], u["to"]) for u in uses if u["status"] != "superseded")
+            total, end = 0.0, 0.0
+            for a, z in spans:  # each second counts once, however many videos used it
+                if z > end:
+                    total += z - max(a, end)
+                    end = z
+            c["used_seconds"] = round(total, 1)
+            c["home"] = h.key
+            c["filmed"] = H.day_of(ROOT / c["path"])
+        doc = {"about": f"Generated by library/footage.py index from {h.name}'s log cards (Footage Log/Cards). "
+                        "Edit the cards, not this.",
+               "updated": dt.datetime.now().isoformat(timespec="seconds"), "home": h.key, "clips": cards}
+        f = h.log / "footage-log.json"
+        tmp = f.with_name(f.name + ".tmp")
+        tmp.write_text(json.dumps(doc, indent=1, ensure_ascii=False))
+        os.replace(tmp, f)
+        with open(h.log / "Footage Log.csv", "w", newline="") as fh:
+            w = csv.writer(fh)
+            w.writerow(["Shoot", "Filmed on", "Clip", "Camera", "Recorded", "Start", "End", "What happens", "Said", "People",
+                        "Tags", "Good for", "Flags", "Best still", "Used in", "File"])
+            for c in cards:
+                ui = "; ".join(sorted({u["video"] for u in c["used_in"]}))
+                for m in c.get("moments", []):
+                    w.writerow([c.get("shoot"), c.get("filmed"), c.get("clip"), c.get("camera"), c.get("recorded"),
+                                fmt(m.get("start", 0)), fmt(m.get("end", 0)), m.get("what", ""), m.get("said", ""),
+                                ", ".join(m.get("people", c.get("people", []))), ", ".join(m.get("tags", [])),
+                                ", ".join(m.get("use_for", [])), ", ".join(m.get("flags", [])),
+                                fmt(m["best_still"]) if m.get("best_still") is not None else "", ui, c["path"]])
+        label = "" if H.single() else f"{h.name}: "
+        print(f"{label}{len(cards)} clips logged, {sum(len(c.get('moments', [])) for c in cards)} moments; "
+              f"{len(vids)} videos tracked")
     try:   # the safety net: any tracked video without its sound or effects map gets them from its build record
-        sys.path.insert(0, str(HERE))
         import buildrecord
-        for line in buildrecord.check_maps(ROOT, [v["file"] for v in vids]):
+        for line in buildrecord.check_maps(ROOT, [v["file"] for v in vids_all]):
             print(line)
     except Exception as e:
         print(f"Maps: not checked ({e})")
@@ -548,6 +612,7 @@ def check():
     """Problems in the log cards: missing fields, moments outside the clip, gaps, overlaps, unknown people."""
     bad = 0
     people = known_people()
+    old_layout_warning()
     for p in raw_clips():
         cp = card_path(p)
         if not cp.exists():
@@ -598,9 +663,10 @@ def check():
 
 def main():
     cmd = sys.argv[1] if len(sys.argv) > 1 else "scan"
-    if cmd in ("scan", "prep", "index", "check") and not ROOT.is_dir():
+    if cmd in ("scan", "prep", "index", "check", "where") and not ROOT.is_dir():
         sys.exit(f"The content folder {ROOT} isn't there. Make it, or set content_root in studio.json (START-HERE.md).")
     if cmd == "scan":
+        old_layout_warning()
         clips = raw_clips()
         for p in clips:
             print(f"{'card' if card_path(p).exists() else '----'} {'words' if words_path(p).exists() else '-----'}  {rel(p)}")
@@ -616,6 +682,11 @@ def main():
                 print(f"{p.name}: transcript {how}; {n} sheets -> {work_dir(p) / 'brief.md'}", flush=True)
     elif cmd == "index":
         index()
+    elif cmd == "where":
+        for n in sys.argv[2:]:
+            c = find_clip(n)
+            print(f"{rel(c)}\n  home:       {(H.home_of(c) or H.default_home()).name}\n  filmed on:  {H.day_of(c)}"
+                  f"\n  card:       {card_path(c)}\n  transcript: {words_path(c)}")
     elif cmd == "check":
         sys.exit(check())
     else:

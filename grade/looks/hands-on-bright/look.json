@@ -1,0 +1,29 @@
+{
+ "name": "Hands-On Bright",
+ "about": "A Video Studio look: the settings, and a .cube for each kind of footage. Edit it on the Grade page.",
+ "status": "in review",
+ "made_by": "Claude",
+ "notes": "Hands-On Classic's own grade as a look (the brand grade \"warm\" in styles/stylekit/media.py): bright, airy and warm, with a soft matte. Fitted to that ffmpeg chain on real footage (within about 2 steps of 255). The builder also evens out each clip's exposure first (normalize), which a LUT can't do.",
+ "settings": {
+  "exposure": 0.46,
+  "contrast": -6.0,
+  "highlights": 34.0,
+  "shadows": 27.0,
+  "whites": -21.0,
+  "blacks": -6.0,
+  "temperature": 12.0,
+  "tint": -5.0,
+  "vibrance": -6.0,
+  "saturation": 33.0,
+  "shadow_hue": 205,
+  "shadow_tint": 0,
+  "highlight_hue": 38,
+  "highlight_tint": 0,
+  "fade": 25.0,
+  "strength": 100
+ },
+ "trims": {},
+ "created": "",
+ "updated": "",
+ "engine": 4
+}

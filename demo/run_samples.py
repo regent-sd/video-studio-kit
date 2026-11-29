@@ -5,12 +5,12 @@
     .venv/bin/python demo/run_samples.py --brand my-brand          # in your brand's colours and fonts
     .venv/bin/python demo/run_samples.py --effects-only --only spotlight,orbit
 
-It runs, with the demo shoot's Raw folder as the footage:
+It runs, with the demo shoot's footage folder (Footage/<YYYY>/<day>/ in its home; demo_common.py) as the footage:
   styles/make_samples.py   -> <demo shoot>/Style Tests/Samples   (a contact sheet per style and skin)
   effects/make_previews.py -> <demo shoot>/Style Tests/Effects   (a short preview MP4 per effect, and a contact sheet)
 
 Options:
-  --shoot DIR        the shoot folder (default: the newest '<date> Demo Shoot' in your content folder)
+  --shoot DIR        the demo project folder (default: the newest '<date> Demo Shoot' project in your homes)
   --brand SLUG       passed to both: the Brand skin with brands/<slug>/brand.json
   --styles-only / --effects-only
   --only a,b         only these effects (passed to make_previews.py)
@@ -48,13 +48,13 @@ def main() -> int:
     a = ap.parse_args()
 
     shoot = dc.shoot_dir(a.shoot, create=False)
-    raw = shoot / "Raw"
+    raw = dc.footage_dir(shoot)
     clips = [p for p in raw.rglob("*") if p.suffix.lower() in VIDEO_EXT and dc.STOCK_DIR not in p.parts] if raw.is_dir() else []
     if not clips:
         say(f"No clips in {raw}.\nRun .venv/bin/python demo/fetch_stock.py first.")
         return 1
     say(f"Demo shoot: {shoot} ({len(clips)} clips)")
-    if not (raw / "Camera" / "voiceover.wav.words.txt").exists():
+    if not dc.words_path(dc.camera_dir(shoot, "Camera") / "voiceover.wav").exists():
         say("Note: no narration yet, so captions and word-timed effects have no words.\n"
             "      Run .venv/bin/python demo/make_narration.py first for the full demo.")
 

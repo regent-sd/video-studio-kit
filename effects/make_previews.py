@@ -39,7 +39,7 @@ import catalog    # noqa: E402
 from PIL import Image  # noqa: E402
 
 VIDEO_EXT = {".mp4", ".mov", ".m4v", ".mkv", ".webm", ".avi", ".mts"}
-SKIP_DIRS = {"Finished", "Older Versions", "Style Tests", "_To Delete", "Footage Log", "cache", "work"}
+SKIP_DIRS = {"Finished", "Latest", "Older Versions", "Style Tests", "_To Delete", "Footage Log", "cache", "work"}
 
 
 def say(*a):
@@ -85,7 +85,7 @@ def scan(path, tmp, k):
             face_steady = 1.0 - min(1.0, (max(xs) - min(xs)))
     except Exception as e:
         say(f"  (couldn't look for faces in {os.path.basename(path)}: {str(e).splitlines()[0]})")
-    words = path + ".words.txt"
+    words = core.words_txt(path)
     return dict(path=path, dur=info["dur"], w=info["w"], h=info["h"], audio=info["audio"], face_share=face_share,
                 face_h=face_h, steady=face_steady, words=os.path.exists(words) and os.path.getsize(words) > 0)
 
@@ -102,7 +102,7 @@ def pick(clips):
 
 
 def read_words(path):
-    p = path + ".words.txt"
+    p = core.words_txt(path)
     return core._read_words_txt(p) if os.path.exists(p) else []
 
 

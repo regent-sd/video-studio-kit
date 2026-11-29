@@ -168,6 +168,17 @@ def check_studio() -> None:
     cfg = sc.load()
     cr = Path(cfg["content_root"])
     add(g, "Content folder", OK if cr.exists() else MISSING, str(cr).replace(str(HOME), "~"), "" if cr.exists() else f"mkdir -p \"{cr}\"")
+    try:
+        sys.path.insert(0, str(KIT / "library"))
+        import homes as H
+        hs = H.homes()
+        add(g, "Homes", OK, ", ".join(f"{h.name} ({str(h.root).replace(str(HOME), '~')})" for h in hs))
+        old_ = H.old_layout() if cr.exists() else []
+        if old_:
+            add(g, "Folder layout", WARN, f"{len(old_)} shoot folder(s) in the old layout",
+                "Say \"move my videos to the new layout\" (library/move_to_homes.py plan, then apply). Until then footage.py index won't update the trackers.")
+    except Exception as e:
+        add(g, "Homes", MISSING, str(e), "Check \"homes\" in studio.json (library/README.md)")
     if "Mobile Documents" in str(cr) or str(cr).startswith(str(HOME / "Documents")) or str(cr).startswith(str(HOME / "Desktop")):
         add(g, "Content folder outside iCloud", WARN, "", "Documents and Desktop may sync to iCloud, which evicts big files mid-build. ~/Movies is a safe place.")
     if str(KIT).startswith(str(HOME / "Documents")) or str(KIT).startswith(str(HOME / "Desktop")):
@@ -193,6 +204,16 @@ def check_studio() -> None:
     rig = KIT / "walkthrough/rig/node_modules"
     if (KIT / "walkthrough/rig/package.json").exists():
         add(g, "Walkthrough recorder", OK if rig.exists() else SKIP, "", "" if rig.exists() else "cd walkthrough/rig && npm install (only for product walkthroughs)")
+    app = Path.home() / "Applications" / "Video Studio.app"
+    add(g, "Video Studio app", OK if app.exists() else SKIP, "", "" if app.exists() else "Optional: mac-app/build.sh --open (mac-app/README.md)")
+    try:
+        sys.path.insert(0, str(KIT / "grade"))
+        import engine as GE
+        need = [i for i in GE.inputs_info() if not i.get("available")]
+        add(g, "Grade LUTs", OK if not need else SKIP, "" if not need else "not downloaded: " + ", ".join(i.get("label", i.get("key", "")) for i in need),
+            "" if not need else "Only for D-Log M or Apple Log footage: grade/inputs/README.md")
+    except Exception as e:
+        add(g, "Grade", WARN, str(e), "grade/README.md")
     chrome = Path("/Applications/Google Chrome.app").exists()
     add(g, "Google Chrome", OK if chrome else SKIP, "", "" if chrome else "Needed only for product walkthroughs.")
 

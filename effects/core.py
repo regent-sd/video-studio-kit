@@ -28,7 +28,23 @@ def _content_root():
     except Exception:
         return ""
 
-CONTENT = _content_root()                            # the shoots folder (studio.json: content_root)
+CONTENT = _content_root()                            # the content folder (studio.json: content_root)
+
+
+def words_txt(src):
+    """A file's transcript (library/homes.py words_path): a camera original's in its home's Footage Log/Cards, anything
+    else's beside the file. A transcript left beside a camera original (from before the move to homes) still counts."""
+    beside = str(src) + ".words.txt"
+    try:
+        lib = os.path.join(STUDIO, "library")
+        if lib not in sys.path:
+            sys.path.insert(0, lib)
+        import homes
+        home = str(homes.words_path(src))
+    except Exception:
+        return beside
+    return home if os.path.exists(home) or not os.path.exists(beside) else beside
+
 CACHE = os.environ.get("EFFECTS_CACHE") or os.path.join(HERE, "cache")   # prepped stretches, safe to delete
 BIN = os.path.join(HERE, "cache", "bin")             # helpers built on this Mac by effects/build_helpers.sh
 TRACK = os.environ.get("EFFECTS_TRACK") or os.path.join(BIN, "track")
@@ -487,7 +503,7 @@ def _whisper(wav16, outbase):
 def prep(src, start=None, end=None, cx=None, zoom=1.0, grade="none", force=False, words=None, audio=None):
     """Make (or reuse) the subject for src[start:end]. Returns a Subject.
     words: the words said, [{"w", "s", "e"}] in src seconds (builders pass their own; default the clip's
-    .words.txt from the Footage Log, else whisper.cpp). audio: a file with src's sound when src has none (a builder's picture-only render)."""
+    transcript from the Footage Log (words_txt), else whisper.cpp). audio: a file with src's sound when src has none (a builder's picture-only render)."""
     src = os.path.abspath(src)
     st = os.stat(src)
     info = probe(src)
@@ -546,7 +562,7 @@ def prep(src, start=None, end=None, cx=None, zoom=1.0, grade="none", force=False
         faces, found = _smooth_faces(raw, n)
         json.dump([[round(float(v), 1) for v in r] for r in faces], open(os.path.join(d, "faces.json"), "w"))
         # words
-        wt = src + ".words.txt"
+        wt = words_txt(src)
         if words is not None:
             words = [dict(w=w["w"], s=round(w["s"] - a, 3), e=round(w["e"] - a, 3)) for w in words
                      if w["s"] >= a - 0.05 and w["s"] <= b]

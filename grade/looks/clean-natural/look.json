@@ -1,0 +1,29 @@
+{
+ "name": "Clean Natural",
+ "about": "A Video Studio look: the settings, and a .cube for each kind of footage. Edit it on the Grade page.",
+ "status": "in review",
+ "made_by": "Claude",
+ "notes": "A light, neutral finish: a little contrast, highlights held, shadows opened, colour lifted gently. A good starting point for log footage.",
+ "settings": {
+  "exposure": 0.0,
+  "contrast": 10.0,
+  "highlights": -18.0,
+  "shadows": 10.0,
+  "whites": 0,
+  "blacks": 0,
+  "temperature": 0,
+  "tint": 0,
+  "vibrance": 12.0,
+  "saturation": 0,
+  "shadow_hue": 205,
+  "shadow_tint": 0,
+  "highlight_hue": 38,
+  "highlight_tint": 0,
+  "fade": 0,
+  "strength": 100
+ },
+ "trims": {},
+ "created": "",
+ "updated": "",
+ "engine": 4
+}

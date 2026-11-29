@@ -1,0 +1,29 @@
+{
+ "name": "Cinema Cyan",
+ "about": "A Video Studio look: the settings, and a .cube for each kind of footage. Edit it on the Grade page.",
+ "status": "in review",
+ "made_by": "Claude",
+ "notes": "Cool cyan-teal backgrounds and shadows, crisp whites, more contrast. Strongest on warm scenes. Set by eye on log footage after its conversion; works on normal colour too.",
+ "settings": {
+  "exposure": 0.05,
+  "contrast": 28.0,
+  "highlights": -8.0,
+  "shadows": 0,
+  "whites": 14.0,
+  "blacks": -18.0,
+  "temperature": -55.0,
+  "tint": -16.0,
+  "vibrance": 18.0,
+  "saturation": -8.0,
+  "shadow_hue": 186.0,
+  "shadow_tint": 50.0,
+  "highlight_hue": 40.0,
+  "highlight_tint": 14.0,
+  "fade": 0,
+  "strength": 100
+ },
+ "trims": {},
+ "created": "",
+ "updated": "",
+ "engine": 4
+}

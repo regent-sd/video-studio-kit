@@ -5,7 +5,14 @@
   "_owner": "Your first name. Guides say 'ask <owner>' and the Studio page greets you. Leave empty to be called 'you'.",
 
   "content_root": "~/Movies/Video Studio",
-  "_content_root": "Where your shoots live: one folder per shoot, named by the first day filmed, e.g. '2026-03-14 Kitchen Remodel'. A synced drive folder works (Google Drive, Dropbox), but keep it out of iCloud-synced Documents.",
+  "_content_root": "Where your footage and videos live: Footage/ by the day filmed, Videos/ by project (e.g. 'Videos/2026-03-14 Kitchen Remodel'), Footage Log/ (library/README.md). A synced drive folder works (Google Drive, Dropbox), but keep it out of iCloud-synced Documents.",
+
+  "homes": [],
+  "_homes": "Brands kept apart get their own home inside the content folder: [{\"key\": \"work\", \"name\": \"Work\", \"root\": \"Work\" (a folder inside content_root), \"brands\": [\"my-brand\"] (brands/ folder names)}]. Empty = the content folder itself is the one home (library/README.md, 'Where things live').",
+  "default_home": "",
+  "_default_home": "Key of the home new projects go in when the brand doesn't say. Empty = the first home.",
+  "keep_versions": 0,
+  "_keep_versions": "How many versions of a video library/latest.py keeps, the newest included; older ones go to the Trash (never deleted outright). 0 = keep every version.",
 
   "default_brand": "example-brand",
   "_default_brand": "The folder name in brands/ used when a video doesn't say which brand it's for.",
@@ -54,6 +61,27 @@
   },
 
   "review_port": 8765,
+
+  "grade_cameras": {},
+  "_grade_cameras": "Grade (grade/README.md): the cameras a look's trims belong to, and how a clip's camera is recognised. Empty = the defaults: camera (main camera: Raw/Camera folders, DJI files, records D-Log M), pov (glasses or POV camera) and phone (records Apple Log). Add or change one like {\"drone\": {\"label\": \"Drone\", \"folders\": [\"Drone\"], \"makers\": [\"DJI\"], \"log\": \"dlogm\"}}.",
+  "grade_luts_dir": "",
+  "_grade_luts_dir": "Where the camera makers' LUTs are (D-Log M, Apple Log). Empty = grade/inputs (grade/inputs/README.md says where to download them).",
+  "grade_renders_dir": "~/Movies/Video Studio Grades",
+  "_grade_renders_dir": "Where graded copies of clips go.",
+  "grade_cache_dir": "~/.cache/video-review/grade",
+  "_grade_cache_dir": "Frames, LUTs and preview sheets the grader keeps. Safe to delete.",
+
+  "sync": {
+    "remote": "",
+    "_about": "Two-Mac sync (setup/TWO-MACS.md): the URL of your own empty PRIVATE repo; empty = off. Never the kit's own repo. Optional: branch (default main), include (your own files that git otherwise keeps out; default studio.json, brands, cards, classroom, ideas, parts)."
+  },
+
+  "radar": {
+    "dir": "",
+    "metricool_brand_id": "",
+    "metricool_brand_name": "",
+    "_about": "The Radar (radar/README.md). dir: where it keeps your watchlist, readings, breakdowns and your own reels' numbers; empty = radar/ in the kit, kept out of git. metricool_brand_id: your brand's id in Metricool, only if you use it, for the Your reels tab; empty = not set up. metricool_brand_name: the name shown there; empty = your default brand's name."
+  },
 
   "work_dir": "",
   "_work_dir": "Where the builders keep their work folders (renders in progress, build records, caches). Empty = inside each style's folder in the kit (kept out of git). Point it somewhere roomy if the kit's drive is small.",

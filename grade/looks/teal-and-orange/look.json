@@ -1,0 +1,29 @@
+{
+ "name": "Teal and Orange",
+ "about": "A Video Studio look: the settings, and a .cube for each kind of footage. Edit it on the Grade page.",
+ "status": "in review",
+ "made_by": "Claude",
+ "notes": "The film-trailer look: teal shadows, warm skin and highlights, more contrast.",
+ "settings": {
+  "exposure": 0.0,
+  "contrast": 20.0,
+  "highlights": -20.0,
+  "shadows": 4.0,
+  "whites": 0,
+  "blacks": 0,
+  "temperature": 0,
+  "tint": 0,
+  "vibrance": 12.0,
+  "saturation": -4.0,
+  "shadow_hue": 192.0,
+  "shadow_tint": 48.0,
+  "highlight_hue": 30.0,
+  "highlight_tint": 32.0,
+  "fade": 0,
+  "strength": 100
+ },
+ "trims": {},
+ "created": "",
+ "updated": "",
+ "engine": 4
+}

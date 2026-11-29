@@ -3,7 +3,7 @@
     paths   where things are: the kit, settings, shoots, Raw clips, work and cache folders, safe output names
     media   ffmpeg helpers: probe, crops, graded footage clips, stills, a frame reader, sound, the subject finder
     draw    Pillow drawing: easing, fonts, 2x antialiased shapes, 3D cards, pills, contact sheets
-    words   transcripts (<clip>.words.txt), caption chunks, cut points that never clip a word
+    words   transcripts (words_path: a camera original's in Footage Log/Cards), caption chunks, cut points
     audio   sound runs with crossfades at cuts, voice clean-up, music bed, loudness
     record  build records (library/buildrecord.py), written after a render
     fxhook  the effects library (effects/fx.py), put on a picture before its captions

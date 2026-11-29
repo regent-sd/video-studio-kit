@@ -1,0 +1,29 @@
+{
+ "name": "Cinema Deep",
+ "about": "A Video Studio look: the settings, and a .cube for each kind of footage. Edit it on the Grade page.",
+ "status": "in review",
+ "made_by": "Claude",
+ "notes": "Low-key and dense: deep cool-navy shadows, rich skin that's less orange, less colour overall. Set by eye on log footage after its conversion; works on normal colour too.",
+ "settings": {
+  "exposure": -0.15,
+  "contrast": 40.0,
+  "highlights": -16.0,
+  "shadows": -22.0,
+  "whites": 0,
+  "blacks": -28.0,
+  "temperature": -8.0,
+  "tint": 2.0,
+  "vibrance": 6.0,
+  "saturation": -24.0,
+  "shadow_hue": 210.0,
+  "shadow_tint": 26.0,
+  "highlight_hue": 36.0,
+  "highlight_tint": 10.0,
+  "fade": 0,
+  "strength": 100
+ },
+ "trims": {},
+ "created": "",
+ "updated": "",
+ "engine": 4
+}

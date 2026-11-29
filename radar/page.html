@@ -1,0 +1,547 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radar · Video Studio</title>
+<!-- studio-theme:start -->
+<!-- copied from review/theme/ by review/theme/apply.py: change kit.css or kit.js there, then run it -->
+<script>
+// The Studio look: light or dark, the page menu and the switch. Runs in <head>, before the page paints.
+// The choice is kept per Mac under videoStudio.theme (the same key as the Video Review editor); with none saved,
+// the page follows the Mac's own setting. Edit here, then run: .venv/bin/python -I review/theme/apply.py
+(function () {
+  var KEY = 'videoStudio.theme', d = document.documentElement;
+  var mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+  function saved() { try { var t = localStorage.getItem(KEY); return t === 'light' || t === 'dark' ? t : null; } catch (e) { return null; } }
+  d.dataset.theme = saved() || (mq && mq.matches ? 'dark' : 'light');
+  var NAV = [
+    ['Studio', '/studio', 'M3 10.5 12 3l9 7.5M5 9.5V20h14V9.5'],
+    ['Review', '/', 'M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4'],
+    ['Footage', '/library', 'M3 8h18v12H3zM6 5h12M8 2h8'],
+    ['Grade', '/grade', 'M12 3a9 9 0 1 1 0 18a9 9 0 0 1 0-18zM12 3v18M12 8h6M12 12h8.5M12 16h6'],
+    ['Radar', '/radar', 'M12 12l6-6M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5'],
+    ['Assets', '/assets', 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9.5h.01']
+  ];
+  var SUN = 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4';
+  var MOON = 'M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z';
+  function icon(p) { return '<svg class="vs-i" viewBox="0 0 24 24" aria-hidden="true"><path d="' + p + '"/></svg>'; }
+  window.studioSetTheme = function (t, save) {
+    d.dataset.theme = t;
+    if (save) { try { localStorage.setItem(KEY, t); } catch (e) { /* private window */ } }
+    var bs = document.querySelectorAll('.themetog button');
+    for (var i = 0; i < bs.length; i++) bs[i].setAttribute('aria-pressed', String(bs[i].getAttribute('data-set') === t));
+    try { window.dispatchEvent(new CustomEvent('studio-theme', { detail: t })); } catch (e) { /* old browser */ }
+  };
+  function build() {
+    var navs = document.querySelectorAll('.pagenav');
+    for (var i = 0; i < navs.length; i++) {
+      var here = navs[i].getAttribute('data-page');
+      navs[i].innerHTML = NAV.map(function (x) {
+        return '<a href="' + x[1] + '" title="' + x[0] + '"' + (x[0] === here ? ' class="on" aria-current="page"' : '') + '>' + icon(x[2]) + '<span>' + x[0] + '</span></a>';
+      }).join('');
+    }
+    var togs = document.querySelectorAll('.themetog');
+    for (var j = 0; j < togs.length; j++) {
+      togs[j].innerHTML = '<button type="button" data-set="light" aria-label="Light theme" title="Light">' + icon(SUN) + '</button>'
+        + '<button type="button" data-set="dark" aria-label="Dark theme" title="Dark">' + icon(MOON) + '</button>';
+      togs[j].addEventListener('click', function (e) { var b = e.target.closest('button'); if (b) window.studioSetTheme(b.getAttribute('data-set'), true); });
+    }
+    window.studioSetTheme(d.dataset.theme, false);
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+  if (mq && mq.addEventListener) mq.addEventListener('change', function (e) { if (!saved()) window.studioSetTheme(e.matches ? 'dark' : 'light', false); });
+  // another window switched (the Mac app keeps several open): follow it
+  window.addEventListener('storage', function (e) { if (e.key === KEY && (e.newValue === 'light' || e.newValue === 'dark')) window.studioSetTheme(e.newValue, false); });
+})();
+</script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+<style>
+/* The Studio look: colours for light and dark, the top bar, the page menu and the light/dark switch.
+   The same values as review/editor.html. Edit here, then run: .venv/bin/python -I review/theme/apply.py */
+:root {
+  --bg: #ebe9ee; --panel: #ffffff; --panel-2: #f5f4f7; --panel-3: #eceaf0; --input: #ffffff;
+  --line: rgba(24,20,40,.08); --line-strong: rgba(24,20,40,.16);
+  --text: #16151b; --muted: #5c5a67; --faint: #6b6976;
+  --acc: #6a4fd6; --acc-ink: #ffffff; --acc-ink-soft: rgba(255,255,255,.22); --acc-soft: rgba(106,79,214,.11); --acc-text: #5a3fc6; --acc-line: rgba(106,79,214,.38);
+  --pink: #c42f70; --pink-ink: #ffffff; --pink-soft: rgba(196,47,112,.10); --pink-text: #ac2760;
+  --green: #1f8a55; --green-ink: #ffffff; --green-soft: rgba(31,138,85,.10); --green-text: #1a7a4b;
+  --warn: #8a5a00; --warn-weak: rgba(224,179,65,.22); --star: #b97a00;
+  --info: #2a62b8; --info-weak: rgba(42,98,184,.10);
+  --err: #b3261e; --err-weak: rgba(179,38,30,.08);
+  --shadow: 0 1px 2px rgba(30,25,50,.06); --pop-shadow: 0 14px 44px rgba(30,25,60,.18);
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Helvetica Neue", Arial, sans-serif;
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --bg: #0a0a0c; --panel: #141417; --panel-2: #1b1b1f; --panel-3: #26262c; --input: #0f0f12;
+  --line: rgba(255,255,255,.07); --line-strong: rgba(255,255,255,.14);
+  --text: #f3f2f5; --muted: #a6a5b0; --faint: #8b8a95;
+  --acc: #b9a5f7; --acc-ink: #16101f; --acc-ink-soft: rgba(22,16,31,.16); --acc-soft: rgba(185,165,247,.16); --acc-text: #cbbbfa; --acc-line: rgba(185,165,247,.38);
+  --pink: #f16fa8; --pink-ink: #2b0a1a; --pink-soft: rgba(241,111,168,.15); --pink-text: #f59ac2;
+  --green: #6ed3a0; --green-ink: #06210f; --green-soft: rgba(110,211,160,.13); --green-text: #86ddb0;
+  --warn: #e8c07a; --warn-weak: rgba(224,179,65,.16); --star: #e8b84a;
+  --info: #93b6f2; --info-weak: rgba(110,150,230,.16);
+  --err: #ff8a80; --err-weak: rgba(255,138,128,.12);
+  --shadow: none; --pop-shadow: 0 16px 50px rgba(0,0,0,.55);
+  color-scheme: dark;
+}
+/* the names the older pages use, pointed at the colours above */
+:root {
+  --accent: var(--acc); --accent-bright: var(--acc); --accent-ink: var(--acc-ink); --accent-weak: var(--acc-soft); --accent-line: var(--acc-line);
+  --done: var(--green-text); --done-weak: var(--green-soft);
+  --panel-hover: var(--panel-2); --line-soft: var(--line); --code-bg: var(--panel-2);
+}
+/* --- components --- */
+::selection { background: var(--acc-soft); }
+.vs-i { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+.vs-top { position: sticky; top: 0; z-index: 30; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px;
+  background: color-mix(in srgb, var(--bg) 86%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+  font-family: var(--sans); font-size: 13px; line-height: 1.4; }
+.vs-left, .vs-right { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; }
+.vs-right { justify-content: flex-end; gap: 8px; }
+.vs-brand { display: flex; align-items: center; gap: 9px; font-weight: 700; font-size: 14px; letter-spacing: -.01em; color: var(--text); text-decoration: none; white-space: nowrap; }
+.vs-logo { width: 30px; height: 30px; display: grid; place-items: center; border-radius: 10px; background: var(--acc-soft); color: var(--acc-text); flex: none; }
+.vs-crumb { color: var(--muted); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pagenav { flex: none; display: flex; gap: 2px; padding: 4px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
+.pagenav a { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 10px; color: var(--muted); font-size: 12.5px; font-weight: 500; text-decoration: none; white-space: nowrap; }
+.pagenav a:hover { color: var(--text); background: var(--panel-2); }
+.pagenav a.on { background: var(--acc-soft); color: var(--acc-text); font-weight: 650; }
+.themetog { display: flex; gap: 2px; padding: 3px; border-radius: 12px; background: var(--panel); border: 1px solid var(--line); flex: none; }
+.themetog button { width: 32px; height: 28px; display: grid; place-items: center; border: 0; border-radius: 9px; background: transparent; color: var(--faint); padding: 0; cursor: pointer; }
+.themetog button[aria-pressed="true"] { background: var(--panel-3); color: var(--text); }
+.vs-tabs { display: flex; flex-wrap: wrap; gap: 2px; padding: 4px; border-radius: 13px; background: var(--panel); border: 1px solid var(--line); }
+.vs-tabs a, .vs-tabs button { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 12px; border: 0; border-radius: 9px; background: transparent;
+  color: var(--muted); font: 600 12.5px var(--sans); text-decoration: none; white-space: nowrap; cursor: pointer; }
+.vs-tabs a:hover, .vs-tabs button:hover { color: var(--text); background: var(--panel-2); }
+.vs-tabs a.on, .vs-tabs button.on { background: var(--acc-soft); color: var(--acc-text); }
+.vs-tabs .count { color: var(--faint); font-size: 11px; font-weight: 700; margin-left: 0; }
+.vs-tabs .on .count { color: var(--acc-text); }
+.vs-sub { display: flex; justify-content: center; padding: 0 12px 8px; }
+.vs-meta { color: var(--faint); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 1100px) { .pagenav a span { display: none; } .pagenav a { padding: 0 9px; } }
+@media (max-width: 720px) {
+  .vs-left, .vs-right { flex: 1 1 auto; }
+  .vs-brand .bt { display: none; }
+  .vs-sub { justify-content: flex-start; overflow-x: auto; }
+}
+</style>
+<!-- studio-theme:end -->
+<style>
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; background: var(--bg); color: var(--text);
+  font: 14px/1.5 var(--sans); -webkit-font-smoothing: antialiased; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+a { color: var(--accent); }
+code { font: 12.5px var(--mono); background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 5px; }
+.muted { color: var(--muted); } .small { font-size: 12.5px; }
+.spacer { flex: 1; }
+
+.ghost { border: 1px solid var(--line-strong); background: var(--panel); border-radius: 10px; padding: 6px 12px; font-weight: 600; text-decoration: none; color: var(--text); white-space: nowrap; }
+.ghost:hover { background: var(--panel-2); }
+.primary { background: var(--accent); border: 1px solid var(--accent); color: var(--accent-ink); font-weight: 650; border-radius: 10px; padding: 6px 14px; }
+.primary:hover { filter: brightness(1.06); }
+
+main { max-width: 1040px; margin: 0 auto; padding: 22px 16px 80px; }
+h1 { font-size: 24px; margin: 0 0 6px; letter-spacing: -.01em; }
+.intro { color: var(--muted); margin: 0 0 16px; max-width: 760px; }
+.tabs { display: inline-flex; gap: 2px; flex-wrap: wrap; padding: 4px; border-radius: 13px; background: var(--panel); border: 1px solid var(--line); margin-bottom: 16px; }
+.tabs button { border: 0; background: none; height: 30px; padding: 0 12px; border-radius: 9px; color: var(--muted); font-weight: 600; font-size: 13px; }
+.tabs button:hover { color: var(--text); background: var(--panel-2); }
+.tabs button.on { color: var(--acc-text); background: var(--acc-soft); }
+.tabs .count { color: var(--faint); margin-left: 5px; font-size: 11.5px; font-weight: 700; }
+.tabs button.on .count { color: var(--acc-text); }
+.empty { color: var(--muted); padding: 18px; background: var(--panel); border: 1px dashed var(--line-strong); border-radius: 16px; }
+
+.reel { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; gap: 16px; align-items: start; padding: 16px;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px; margin-bottom: 10px; }
+.score { text-align: center; border-radius: 14px; padding: 10px 4px 8px; background: var(--panel-2); border: 1px solid var(--line); }
+.score b { display: block; font-size: 30px; line-height: 1; font-weight: 700; font-variant-numeric: tabular-nums; }
+.score span { font-size: 11.5px; color: var(--muted); }
+.score.hot { background: var(--accent-weak); border-color: var(--accent-line); } .score.hot b { color: var(--accent); }
+.score.warm { background: var(--warn-weak); border-color: transparent; } .score.warm b { color: var(--warn); }
+.who { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.who a.handle { font-weight: 650; color: var(--text); text-decoration: none; }
+.who a.handle:hover { color: var(--accent); }
+.chip { font-size: 11.5px; font-weight: 600; border-radius: 99px; padding: 1px 8px; border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); white-space: nowrap; }
+.chip.up { background: var(--done-weak); border-color: transparent; color: var(--done); }
+.chip.bait { background: var(--warn-weak); border-color: transparent; color: var(--warn); }
+.chip.new { background: var(--info-weak); border-color: transparent; color: var(--info); }
+.stats { display: flex; gap: 6px 22px; flex-wrap: wrap; margin: 8px 0 2px; }
+.stat b { font-size: 16px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--muted); font-size: 12.5px; margin-left: 4px; }
+.rates { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.rates b { color: var(--text); font-weight: 600; }
+.cap { color: var(--muted); font-size: 13px; margin-top: 6px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.bar { display: flex; gap: 3px; margin-top: 10px; height: 7px; }
+.bar i { display: block; background: var(--panel-3); border-radius: 4px; overflow: hidden; }
+.bar i u { display: block; height: 100%; background: var(--accent-bright); border-radius: 4px; }
+.parts { color: var(--faint); font-size: 12px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.acts { display: flex; flex-direction: column; gap: 6px; align-items: stretch; min-width: 132px; }
+.acts .ghost { text-align: center; font-size: 13px; }
+.breakdown { grid-column: 1 / -1; background: var(--panel-hover); border: 1px solid var(--line); border-radius: 14px; padding: 6px 18px 16px; }
+.md { max-width: 860px; }
+.md h2 { font-size: 19px; margin: 14px 0 6px; letter-spacing: -.01em; }
+.md h3 { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin: 24px 0 8px; padding-top: 14px; border-top: 1px solid var(--line-soft); }
+.md h4 { font-size: 15px; margin: 18px 0 6px; }
+.md p { margin: 6px 0; }
+.md ul, .md ol { margin: 6px 0; padding-left: 20px; }
+.md li { margin: 3px 0; }
+.md table { font-size: 13px; margin: 8px 0; }
+.md th, .md td { padding: 6px 10px; }
+.md a { word-break: break-all; }
+.says { margin-top: 8px; font-size: 13.5px; }
+.lessons { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 12px 18px; margin-bottom: 14px; }
+.lessons h3, h3.sec { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 600; margin: 4px 0 8px; }
+h3.sec { margin: 22px 0 10px; }
+.lessons ul { margin: 0; padding-left: 18px; } .lessons li { margin: 4px 0; }
+.chip.call-share { background: var(--done-weak); border-color: transparent; color: var(--done); }
+.chip.call-hold { background: var(--warn-weak); border-color: transparent; color: var(--warn); }
+.chip.call-no { background: var(--err-weak); border-color: transparent; color: var(--err); }
+.bd { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; margin-bottom: 10px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 16px; align-items: center; }
+.bd b.t { font-size: 16px; font-weight: 650; }
+.bd .row { display: flex; gap: 6px; flex-wrap: wrap; }
+.bd .row .ghost { font-size: 13px; }
+
+table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--line-soft); vertical-align: top; }
+th { font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; background: var(--panel-2); }
+tr:last-child td { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.addrow { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0 6px; }
+.addrow input { border: 1px solid var(--line-strong); border-radius: 10px; padding: 7px 11px; background: var(--input); min-width: 0; }
+.addrow input.h { width: 220px; } .addrow input.w { flex: 1; min-width: 220px; }
+.msg { color: var(--err); font-size: 13px; min-height: 1.4em; }
+.toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%); background: var(--text); color: var(--panel); padding: 9px 16px; border-radius: 11px; font-size: 13px; z-index: 40; box-shadow: var(--pop-shadow); }
+@media (max-width: 720px) {
+  .reel { grid-template-columns: 64px minmax(0, 1fr); }
+  .acts { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+  .acts .ghost { flex: 1; }
+  .score b { font-size: 24px; }
+}
+</style>
+</head>
+<body>
+<header class="vs-top">
+  <div class="vs-left"><a class="vs-brand" href="/studio"><span class="vs-logo"><svg class="vs-i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 12l6-6M21 12a9 9 0 1 1-9-9M17 12a5 5 0 1 1-5-5"/></svg></span><span class="bt">Radar</span></a></div>
+  <nav class="pagenav" data-page="Radar" aria-label="Studio pages"></nav>
+  <div class="vs-right"><a class="ghost" href="/studio/ideas">Ideas</a><a class="ghost" href="/studio/classroom">Classroom</a><div class="themetog" role="group" aria-label="Theme"></div></div>
+</header>
+
+<main>
+  <h1>Radar</h1>
+  <p class="intro" id="intro">Loading…</p>
+  <nav class="tabs" id="tabs">
+    <button data-tab="rising">Breaking out<span class="count" id="nRising"></span></button>
+    <button data-tab="breakdowns">Breakdowns<span class="count" id="nBreak"></span></button>
+    <button data-tab="own">Your reels<span class="count" id="nOwn"></span></button>
+    <button data-tab="all">All tracked</button>
+    <button data-tab="accounts">Accounts<span class="count" id="nAccounts"></span></button>
+    <button data-tab="how">How it's scored</button>
+  </nav>
+
+  <section id="v-rising"></section>
+  <section id="v-breakdowns" hidden></section>
+  <section id="v-own" hidden></section>
+  <section id="v-all" hidden></section>
+
+  <section id="v-accounts" hidden>
+    <p class="muted" style="margin-top:0">The accounts the radar watches. A new account is read on the next check; say <code>run the radar</code> to check now.</p>
+    <div id="accounts"></div>
+    <form class="addrow" id="addForm">
+      <input class="h" id="addHandle" placeholder="@handle or profile link" autocomplete="off" spellcheck="false">
+      <input class="w" id="addWhy" placeholder="Why this account (optional)" autocomplete="off">
+      <button class="primary" type="submit">Add account</button>
+    </form>
+    <div class="msg" id="addMsg"></div>
+  </section>
+
+  <section id="v-how" hidden></section>
+</main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+function el(tag, attrs, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) {
+    if (v === null || v === undefined || v === false) continue;
+    if (k === 'class') e.className = v; else if (k === 'text') e.textContent = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else e.setAttribute(k, v);
+  }
+  for (const k of kids.flat()) if (k !== null && k !== undefined && k !== false) e.append(k);
+  return e;
+}
+const num = (n) => n === null || n === undefined ? '–' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(n);
+const pct = (x) => x === null || x === undefined ? '–' : (x * 100).toFixed(1) + '%';
+const times = (x) => x === null || x === undefined ? '–' : (x >= 10 ? Math.round(x) : x.toFixed(1)) + '×';
+const age = (h) => h < 36 ? Math.round(h) + ' h old' : Math.round(h / 24) + ' days old';
+function ago(iso) {
+  if (!iso) return 'never';
+  const m = (Date.now() - new Date(iso).getTime()) / 60000;
+  if (m < 2) return 'just now';
+  if (m < 90) return Math.round(m) + ' min ago';
+  if (m < 36 * 60) return Math.round(m / 60) + ' h ago';
+  return Math.round(m / 1440) + ' days ago';
+}
+function toast(t) { const e = $('toast'); e.textContent = t; e.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => e.hidden = true, 1800); }
+async function api(path, body) {
+  const r = await fetch('/api/radar/' + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Video-Review': '1' }, body: JSON.stringify(body) } : undefined);
+  const j = await r.json();
+  if (!r.ok) throw new Error(j.error || 'failed');
+  return j;
+}
+
+let S = null, TAB = 'rising';
+const TABS = ['rising', 'breakdowns', 'own', 'all', 'accounts', 'how'];
+// A small, safe reader for the breakdown files: headings, tables, lists, bold, code and links. Everything is
+// added as text, never as HTML.
+function inline(text) {
+  const out = [], re = /\*\*([^*]+)\*\*|`([^`]+)`|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|(https?:\/\/[^\s)]+)/g;
+  let i = 0, m;
+  while ((m = re.exec(text))) {
+    if (m.index > i) out.push(text.slice(i, m.index));
+    if (m[1]) out.push(el('b', { text: m[1] }));
+    else if (m[2]) out.push(el('code', { text: m[2] }));
+    else if (m[3]) out.push(el('a', { href: m[4], target: '_blank', rel: 'noopener', text: m[3] }));
+    else out.push(el('a', { href: m[5], target: '_blank', rel: 'noopener', text: m[5] }));
+    i = m.index + m[0].length;
+  }
+  if (i < text.length) out.push(text.slice(i));
+  return out;
+}
+function md(text) {
+  const root = el('div', { class: 'md' }), lines = text.split('\n'), LIST = /^\s*([-*]|\d+\.)\s+/;
+  let i = 0;
+  while (i < lines.length) {
+    const ln = lines[i];
+    if (!ln.trim()) { i++; continue; }
+    const h = ln.match(/^(#{1,3})\s+(.*)$/);
+    if (h) { root.append(el('h' + (h[1].length + 1), {}, inline(h[2]))); i++; continue; }
+    if (ln.startsWith('|')) {
+      const rows = [];
+      while (i < lines.length && lines[i].startsWith('|')) rows.push(lines[i++]);
+      const cells = (r) => r.trim().replace(/^\||\|$/g, '').split('|').map((c) => c.trim());
+      const isSep = (r) => /^\|[\s:|-]+$/.test(r.trim());
+      const head = rows.length > 1 && isSep(rows[1]) ? cells(rows[0]) : null;
+      const body = rows.filter((r, k) => !isSep(r) && !(head && k === 0));
+      root.append(el('table', {}, head && head.some((c) => c) ? el('thead', {}, el('tr', {}, head.map((c) => el('th', {}, inline(c))))) : null,
+        el('tbody', {}, body.map((r) => el('tr', {}, cells(r).map((c) => el('td', {}, inline(c))))))));
+      continue;
+    }
+    if (LIST.test(ln)) {
+      const list = el(/^\s*\d+\./.test(ln) ? 'ol' : 'ul', {});
+      while (i < lines.length && LIST.test(lines[i])) list.append(el('li', {}, inline(lines[i++].replace(LIST, ''))));
+      root.append(list); continue;
+    }
+    const para = [];
+    while (i < lines.length && lines[i].trim() && !/^#{1,3}\s|^\|/.test(lines[i]) && !LIST.test(lines[i])) para.push(lines[i++]);
+    root.append(el('p', {}, inline(para.join(' '))));
+  }
+  return root;
+}
+async function breakdownBody(handle, code) {
+  const b = await api('breakdown?handle=' + encodeURIComponent(handle) + '&code=' + encodeURIComponent(code));
+  return el('div', { class: 'breakdown' }, md(b.text));
+}
+const cardPhrase = (handle, code) => 'make a card from the radar breakdown ' + handle + '-' + code;
+
+const PART_NAMES = { outlier: 'Outlier', speed: 'Speed', sends: 'Sends', likes: 'Likes', comments: 'Comments' };
+const TREND = { climbing: ['Still climbing', 'up'], steady: ['Steady', ''], flat: ['Flattened', ''], new: ['First check', 'new'] };
+
+function reelCard(r) {
+  const tier = r.score >= 60 ? 'hot' : r.score >= 35 ? 'warm' : '';
+  const t = TREND[r.trend] || [r.trend, ''];
+  const chips = [el('span', { class: 'chip ' + t[1], text: t[0] })];
+  if (r.breakdown) chips.push(el('span', { class: 'chip up', text: 'Breakdown ready' }));
+  for (const f of r.flags) {
+    if (f === 'first check') continue;
+    chips.push(el('span', { class: 'chip' + (f === 'comment bait' || f === 'giveaway' || f.startsWith('collab') ? ' bait' : ''), text: f[0].toUpperCase() + f.slice(1),
+      title: f === 'comment bait' ? 'It asks people to comment a word for a freebie, so its comments (and some of its views) are bought. No points for comments.' :
+             f === 'giveaway' ? 'A giveaway: people comment, tag and share to enter, so those numbers are bought. No points for comments.' :
+             f.startsWith('collab') ? 'A shared post that belongs to the other account, so the views come partly from their audience.' :
+             f === 'sends not read' ? 'Sends are only read for the top reels. Its points went to outlier and speed.' : null }));
+  }
+  const keys = Object.keys(PART_NAMES).filter((k) => r.parts_max[k] > 0);
+  const bar = el('div', { class: 'bar' }, keys.map((k) => el('i', { style: 'flex:' + r.parts_max[k], title: PART_NAMES[k] + ' ' + r.parts[k] + ' of ' + r.parts_max[k] },
+    el('u', { style: 'width:' + Math.round(100 * r.parts[k] / r.parts_max[k]) + '%' }))));
+  const phrase = 'break down radar reel ' + r.url;
+  const card = el('div', { class: 'reel' },
+    el('div', { class: 'score ' + tier }, el('b', { text: r.score === null ? '–' : r.score }), el('span', { text: 'of 100' })),
+    el('div', {},
+      el('div', { class: 'who' }, el('a', { class: 'handle', href: 'https://www.instagram.com/' + r.handle + '/reels/', target: '_blank', rel: 'noopener', text: '@' + r.handle }),
+        el('span', { class: 'muted small', text: age(r.age_hours) }), chips),
+      el('div', { class: 'stats' },
+        el('div', { class: 'stat' }, el('b', { text: num(r.views) }), el('span', { text: 'views' })),
+        el('div', { class: 'stat' }, el('b', { text: times(r.outlier) }), el('span', { text: 'their usual ' + num(r.usual_views) })),
+        el('div', { class: 'stat' }, el('b', { text: num(r.views_per_hour) }), el('span', { text: r.trend === 'new' ? 'views an hour since posting' : 'views an hour since last check' }))),
+      el('div', { class: 'rates' }, 'Likes ', el('b', { text: pct(r.like_rate) }), ' · Comments ', el('b', { text: pct(r.comment_rate) }), ' · Sends ', el('b', { text: pct(r.send_rate) }),
+        r.reposts !== null && r.reposts !== undefined ? [' · Reposts ', el('b', { text: num(r.reposts) })] : null, el('span', { class: 'small', text: '  (per view)' })),
+      r.caption ? el('div', { class: 'cap', text: r.caption }) : null,
+      r.score === null ? el('div', { class: 'parts', text: 'Not scored yet: this account needs at least three other reels on record.' }) : [bar,
+        el('div', { class: 'parts', text: keys.map((k) => PART_NAMES[k] + ' ' + Math.round(r.parts[k]) + '/' + Math.round(r.parts_max[k])).join(' · ') })]),
+    el('div', { class: 'acts' },
+      el('a', { class: 'ghost', href: r.url, target: '_blank', rel: 'noopener', text: 'Open reel' }),
+      r.breakdown ? null : el('button', { class: 'ghost', text: 'Copy: break it down', title: phrase, onclick: () => navigator.clipboard.writeText(phrase).then(() => toast('Copied. Paste it to Claude.')) }),
+      r.breakdown ? el('button', { class: 'ghost', text: 'Read breakdown', onclick: async (ev) => {
+        const open = card.querySelector('.breakdown');
+        if (open) { open.remove(); ev.target.textContent = 'Read breakdown'; return; }
+        card.append(await breakdownBody(r.handle, r.code)); ev.target.textContent = 'Hide breakdown';
+      } }) : null));
+  return card;
+}
+
+function renderList(id, rows, emptyText) {
+  const box = $(id); box.replaceChildren();
+  if (!rows.length) { box.append(el('div', { class: 'empty', text: emptyText })); return; }
+  for (const r of rows) box.append(reelCard(r));
+}
+
+function renderBreakdowns() {
+  const box = $('v-breakdowns'); box.replaceChildren();
+  box.append(el('p', { class: 'muted', style: 'margin-top:0', text: 'Each check breaks down the top reels that score ' + S.config.breakdown_min_score + ' or more (' + S.config.breakdown_per_run + ' a check at most): what the reel is, why it is working, and a script and shot list for ' + S.config.breakdown_for + ' to make its own version. Claude wrote every script here, so nothing is filmed or posted until you have OK\'d the words.' }));
+  if (!S.breakdowns.length) { box.append(el('div', { class: 'empty', text: 'No breakdowns yet.' })); return; }
+  for (const b of S.breakdowns) {
+    const phrase = cardPhrase(b.handle, b.code);
+    const card = el('div', { class: 'bd' },
+      el('div', {}, el('b', { class: 't', text: b.title }),
+        el('div', { class: 'muted small', text: [b.score !== null && b.score !== undefined ? 'Score ' + b.score : null, b.views ? num(b.views) + ' views' : null, b.outlier ? times(b.outlier) + ' their usual' : null, 'written ' + ago(b.written)].filter(Boolean).join(' · ') })),
+      el('div', { class: 'row' },
+        el('button', { class: 'primary', text: 'Read', onclick: async (ev) => {
+          const open = card.querySelector('.breakdown');
+          if (open) { open.remove(); ev.target.textContent = 'Read'; return; }
+          card.append(await breakdownBody(b.handle, b.code)); ev.target.textContent = 'Hide';
+        } }),
+        el('a', { class: 'ghost', href: b.url, target: '_blank', rel: 'noopener', text: 'Open reel' }),
+        el('button', { class: 'ghost', text: 'Copy: make it a card', title: phrase, onclick: () => navigator.clipboard.writeText(phrase).then(() => toast('Copied. Paste it to Claude.')) })));
+    box.append(card);
+  }
+}
+
+// ---------- your own reels ----------
+let OWN = null;
+const OWN_PARTS = { views: 'Views', watch: 'Watch time', hook: 'Hook', sends: 'Sends', likes: 'Likes', saves: 'Saves', comments: 'Comments' };
+const CALLS = { 'ok to share': ['OK to share', 'call-share'], 'borderline': ['Borderline', 'call-hold'], 'rework the opening': ['Rework the opening', 'call-no'], 'too early': ['Too early to say', ''], "can't say": ["Can't say yet", ''] };
+const per100 = (x) => x === null || x === undefined ? '–' : (x * 100).toFixed(1);
+const ownName = (r) => r.name || (r.video && r.video.title) || ('Reel ' + r.code);
+function ownCard(r) {
+  const tier = r.grade >= 60 ? 'hot' : r.grade >= 40 ? 'warm' : '';
+  const chips = [];
+  if (r.trial) chips.push(el('span', { class: 'chip new', text: 'Trial reel' }));
+  if (r.trial_advice) { const c = CALLS[r.trial_advice.call] || [r.trial_advice.call, '']; chips.push(el('span', { class: 'chip ' + c[1], text: c[0], title: r.trial_advice.why })); }
+  const keys = Object.keys(OWN_PARTS).filter((k) => r.parts_max[k] > 0);
+  const bar = el('div', { class: 'bar' }, keys.map((k) => el('i', { style: 'flex:' + r.parts_max[k], title: OWN_PARTS[k] + ' ' + r.parts[k] + ' of ' + r.parts_max[k] },
+    el('u', { style: 'width:' + Math.round(100 * r.parts[k] / r.parts_max[k]) + '%' }))));
+  return el('div', { class: 'reel' },
+    el('div', { class: 'score ' + tier }, el('b', { text: r.grade === null ? '–' : r.grade }), el('span', { text: 'of 100' })),
+    el('div', {},
+      el('div', { class: 'who' }, el('a', { class: 'handle', href: r.url, target: '_blank', rel: 'noopener', text: ownName(r) }),
+        el('span', { class: 'muted small', text: r.posted ? new Date(r.posted).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : '' }), chips),
+      el('div', { class: 'stats' },
+        el('div', { class: 'stat' }, el('b', { text: num(r.views) }), el('span', { text: 'views' })),
+        el('div', { class: 'stat' }, el('b', { text: r.skip_rate === null ? '–' : Math.round(r.skip_rate) + '%' }), el('span', { text: 'skipped in 3 s' })),
+        el('div', { class: 'stat' }, el('b', { text: r.avg_watch === null ? '–' : r.avg_watch.toFixed(1) + ' s' }), el('span', { text: 'watched of ' + (r.duration ? Math.round(r.duration) + ' s' : '?') }))),
+      el('div', { class: 'rates' }, 'Per 100 people reached: sends ', el('b', { text: per100(r.rates.sends) }), ' · likes ', el('b', { text: per100(r.rates.likes) }),
+        ' · saves ', el('b', { text: per100(r.rates.saves) }), ' · comments ', el('b', { text: per100(r.rates.comments) }), el('span', { class: 'small', text: '  (' + num(r.reach) + ' reached)' })),
+      el('div', { class: 'says', text: r.says }),
+      r.trial_advice ? el('div', { class: 'cap', text: r.trial_advice.why }) : null,
+      r.grade === null ? null : [bar, el('div', { class: 'parts', text: keys.map((k) => OWN_PARTS[k] + ' ' + Math.round(r.parts[k]) + '/' + Math.round(r.parts_max[k])).join(' · ') })]),
+    el('div', { class: 'acts' },
+      el('a', { class: 'ghost', href: r.url, target: '_blank', rel: 'noopener', text: 'Open reel' }),
+      el('button', { class: 'ghost', text: r.trial ? 'Not a trial reel' : 'Mark as trial reel', onclick: async () => { await api('own/trial', { code: r.code, on: !r.trial }); await loadOwn(); } })));
+}
+function renderOwn() {
+  const box = $('v-own'); box.replaceChildren();
+  if (!OWN) { box.append(el('div', { class: 'empty', text: 'Loading…' })); return; }
+  $('nOwn').textContent = OWN.rows.length || '';
+  if (!OWN.set_up && !OWN.rows.length) {
+    box.append(el('p', { class: 'muted', style: 'margin-top:0', text: 'This tab grades the reels you post against your own usual reel, from Metricool\'s numbers. Metricool is optional: everything else on the Radar works without it.' }));
+    box.append(el('div', { class: 'empty', text: 'Not set up yet. ' + (OWN.not_set_up || '') }));
+    return;
+  }
+  box.append(el('p', { class: 'muted', style: 'margin-top:0', text: 'The reels ' + OWN.config.brand + ' has posted, with Metricool\'s numbers, each graded against your own usual reel: 50 is your normal, higher is better than your normal. Last pulled ' + ago(OWN.last_pull) + '.' + (OWN.set_up ? ' Say "check my reels" to pull again.' : ' ' + OWN.not_set_up) }));
+  if (!OWN.rows.length) { box.append(el('div', { class: 'empty', text: 'No numbers yet. Say "check my reels".' })); return; }
+  box.append(el('div', { class: 'lessons' }, el('h3', { text: 'What the numbers say so far' }), el('ul', {}, OWN.lessons.map((l) => el('li', { text: l.text })))));
+  for (const n of OWN.notes || []) {
+    const card = el('div', { class: 'bd' }, el('div', {}, el('b', { class: 't', text: n.title }), el('div', { class: 'muted small', text: 'A closer look, written by Claude' })),
+      el('div', { class: 'row' }, el('button', { class: 'primary', text: 'Read', onclick: (ev) => {
+        const open = card.querySelector('.breakdown');
+        if (open) { open.remove(); ev.target.textContent = 'Read'; return; }
+        card.append(el('div', { class: 'breakdown' }, md(n.text))); ev.target.textContent = 'Hide';
+      } })));
+    box.append(card);
+  }
+  const trials = OWN.rows.filter((r) => r.trial).sort((a, b) => (b.grade || 0) - (a.grade || 0));
+  const regular = OWN.rows.filter((r) => !r.trial);
+  if (trials.length) { box.append(el('h3', { class: 'sec', text: 'Trial reels (shown to people who don\'t follow you)' })); for (const r of trials) box.append(ownCard(r)); }
+  box.append(el('h3', { class: 'sec', text: 'Regular reels, newest first' }));
+  for (const r of regular) box.append(ownCard(r));
+  const w = OWN.config.weights;
+  box.append(el('p', { class: 'muted small', style: 'margin-top:16px', text: 'The grade: views ' + w.views + ', watch time (seconds watched and the share of the reel watched) ' + w.watch + ', hook (who stayed past 3 seconds) ' + w.hook + ', sends ' + w.sends + ', likes ' + w.likes + ', saves ' + w.saves + ', comments ' + w.comments + '. Each part gets half marks at your usual, full marks at twice it. Sends, likes, saves and comments count for less on a reel that reached fewer people than usual. Your usual is the middle value of your regular reels older than ' + OWN.config.settled_days + ' days; trial reels don\'t count toward it. The trial advice is Claude\'s rule of thumb, not Instagram\'s.' }));
+}
+async function loadOwn() { try { OWN = await api('own'); } catch (err) { OWN = { rows: [], lessons: [], notes: [], config: { brand: '', weights: {} }, last_pull: null, set_up: false, not_set_up: 'Could not read your reels: ' + err.message }; } renderOwn(); }
+
+function renderAccounts() {
+  const box = $('accounts'); box.replaceChildren();
+  if (!S.accounts.length) { box.append(el('div', { class: 'empty', text: 'No accounts yet. Add the creators whose reels you want watched: 15 to 30 is plenty, ' + S.config.max_accounts + ' at most.' })); return; }
+  box.append(el('table', {},
+    el('thead', {}, el('tr', {}, ['Account', 'Why'].map((t) => el('th', { text: t })), ['Followers', 'Usual views', 'Reels on record', 'Last check'].map((t) => el('th', { class: 'num', text: t })), el('th', {}))),
+    el('tbody', {}, S.accounts.map((a) => el('tr', {},
+      el('td', {}, el('a', { href: 'https://www.instagram.com/' + a.handle + '/reels/', target: '_blank', rel: 'noopener', text: '@' + a.handle }), a.group ? el('div', { class: 'muted small', text: a.group }) : null),
+      el('td', { class: 'muted', text: a.why || '' }),
+      el('td', { class: 'num', text: num(a.followers) }), el('td', { class: 'num', text: num(a.usual_views) }),
+      el('td', { class: 'num', text: a.reels }), el('td', { class: 'num', text: ago(a.last_check) }),
+      el('td', {}, el('button', { class: 'ghost small', text: 'Remove', onclick: async () => {
+        if (!confirm('Stop watching @' + a.handle + '? Its readings are kept.')) return;
+        S = await api('watch', { remove: a.handle }); render();
+      } })))))));
+}
+
+function renderHow() {
+  const c = S.config, w = c.weights, f = c.full_marks;
+  const rows = [
+    ['Outlier', w.outlier, 'Views ÷ the account\'s usual views (the middle value of its settled reels). Full marks at ' + f.outlier_x + '× or more.'],
+    ['Speed', w.speed, 'Views gained per hour since the last check, against the account\'s normal pace. Points start at ' + f.pace_from + '× the normal pace; full marks at ' + f.pace_x + '×. On a first check it uses views per hour since posting.'],
+    ['Sends', w.sends, 'Sends ÷ views. Full marks at ' + (f.send_rate * 100) + '%. Only read for the top ' + c.detail_top + ' reels of a check; until then these points go to outlier and speed.'],
+    ['Likes', w.likes, 'Likes ÷ views. Full marks at ' + (f.like_rate * 100) + '%.'],
+    ['Comments', w.comments, 'Comments ÷ views. Full marks at ' + (f.comment_rate * 100) + '%. A reel that asks for a comment in return for a freebie ("comment bait") gets none.'],
+  ];
+  $('v-how').replaceChildren(
+    el('p', { class: 'intro', text: 'Instagram says the signals that matter most are watch time, likes per reach and sends per reach, judged as rates. For other people\'s reels only views, likes, comments, sends and reposts are visible, so views stand in for reach, and watch time and saves can\'t be seen. Instagram publishes no weights: Claude chose these, and they are set in radar/config.json.' }),
+    el('table', {}, el('thead', {}, el('tr', {}, el('th', { text: 'Part' }), el('th', { class: 'num', text: 'Points' }), el('th', { text: 'How it is measured' }))),
+      el('tbody', {}, rows.map((r) => el('tr', {}, el('td', {}, el('b', { text: r[0] })), el('td', { class: 'num', text: r[1] }), el('td', { text: r[2] }))))),
+    el('p', { class: 'muted', style: 'margin-top:14px', text: '"Breaking out" lists reels posted in the last ' + c.window_days + ' days, pinned reels left out. View counts over 10,000 are rounded by Instagram (41.4K), so small changes between checks don\'t show.' }),
+    el('p', { class: 'muted', text: 'Every check keeps the same rules: Claude reads only the accounts on the watchlist (' + c.max_accounts + ' at most), each one at most twice a day, in your own signed-in Chrome. It only reads what the page shows: it never likes, follows, comments, messages or posts, and never uses Instagram\'s private API. Instagram\'s terms don\'t allow automated collection, so checks stay this small. More in radar/README.md.' }));
+}
+
+function render() {
+  const rising = S.rows.filter((r) => r.in_window), n = S.accounts.length;
+  $('intro').textContent = n ? 'Reels breaking out in the ' + n + ' account' + (n === 1 ? '' : 's') + ' you watch, scored out of 100. Last check: ' + ago(S.last_check) + '.'
+    : 'Reels breaking out in the accounts you watch, scored out of 100. No accounts yet: add some under Accounts.';
+  $('nRising').textContent = rising.filter((r) => r.score >= 35).length || '';
+  $('nAccounts').textContent = n || '';
+  renderList('v-rising', rising, n ? 'Nothing posted in the last ' + S.config.window_days + ' days has been read yet. Say "run the radar" to check.' : 'Add accounts first, then say "run the radar".');
+  renderList('v-all', S.rows, 'Nothing on record yet.');
+  $('nBreak').textContent = S.breakdowns.length || '';
+  renderBreakdowns(); renderAccounts(); renderHow();
+  for (const b of $('tabs').children) b.classList.toggle('on', b.dataset.tab === TAB);
+  for (const t of TABS) $('v-' + t).hidden = t !== TAB;
+}
+
+$('tabs').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; TAB = b.dataset.tab; history.replaceState(null, '', '#' + TAB); render(); });
+$('addForm').addEventListener('submit', async (e) => {
+  e.preventDefault(); $('addMsg').textContent = '';
+  try { S = await api('watch', { add: $('addHandle').value, why: $('addWhy').value }); $('addHandle').value = ''; $('addWhy').value = ''; render(); toast('Added.'); }
+  catch (err) { $('addMsg').textContent = err.message; }
+});
+(async () => {
+  if (TABS.includes(location.hash.slice(1))) TAB = location.hash.slice(1);
+  try { S = await api('state'); render(); } catch (err) { $('intro').textContent = 'Could not load the radar: ' + err.message; }
+  loadOwn();
+})();
+</script>
+</body>
+</html>

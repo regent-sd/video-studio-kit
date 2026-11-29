@@ -1,5 +1,5 @@
 {
-  "_about": "The demo clips: free stock footage that fetch_stock.py downloads onto your own Mac, under each site's license. The kit never ships the clips themselves. Links and sizes were checked on 2026-11-23 (HEAD requests). To swap a clip, change its entry here: keep 'file' and 'camera', and set 'bytes' to the new file's size (or 0 to skip the size check).",
+  "_about": "The demo clips: free stock footage that fetch_stock.py downloads onto your own Mac, under each site's license. The kit never ships the clips themselves. Links and sizes were checked on 2026-11-23 (HEAD requests). To swap a clip, change its entry here: keep 'file' and 'camera' (the camera folder its footage goes in), and set 'bytes' to the new file's size (or 0 to skip the size check).",
   "shoot_title": "Demo Shoot",
   "story": "A small pottery studio: the walk in, a talking take, clay on the wheel, carving, glazing, the finished cups, orders on the laptop and the first cup of tea. narration.md is written to match.",
   "user_agent": "video-studio-kit-demo/1.0 (one-time download of a small demo clip set)",
@@ -39,7 +39,7 @@
     {
       "id": "talking-head",
       "file": "talking-head.mp4",
-      "camera": "Raw/Camera",
+      "camera": "Camera",
       "shows": "A man sitting indoors talking to the camera, head and shoulders, vertical. The main talking take.",
       "voice": true,
       "voice_note": "Stock clips have no speech. make_narration.py lays the demo narration onto this clip (the download is kept in the shoot's .stock folder), so captions, voice cuts and word-timed effects have words.",
@@ -65,7 +65,7 @@
     {
       "id": "talking-head-green",
       "file": "talking-head-green.mp4",
-      "camera": "Raw/Camera",
+      "camera": "Camera",
       "shows": "A man in a jacket talking head-on and gesturing, plain green background. Horizontal (builders crop it to 9:16 around the face).",
       "source": "mixkit",
       "title": "Man talking head-on on a chroma background",
@@ -89,7 +89,7 @@
     {
       "id": "hands-wheel",
       "file": "hands-wheel.mp4",
-      "camera": "Raw/Camera",
+      "camera": "Camera",
       "shows": "Hands shaping a bowl on a spinning pottery wheel, close up, vertical.",
       "source": "pexels",
       "title": "A person making a ceramic bowl",
@@ -113,7 +113,7 @@
     {
       "id": "hands-kneading",
       "file": "hands-kneading.mp4",
-      "camera": "Raw/Camera",
+      "camera": "Camera",
       "shows": "Hands kneading a lump of clay on a work table in a ceramics studio. Horizontal.",
       "source": "pexels",
       "title": "A woman kneading the clay",
@@ -137,7 +137,7 @@
     {
       "id": "hands-carving",
       "file": "hands-carving.mp4",
-      "camera": "Raw/Camera",
+      "camera": "Camera",
       "shows": "Close-up of hands carving detail into a clay pot, vertical.",
       "source": "pexels",
       "title": "Close-up shot of hands carving clay pot",
@@ -161,7 +161,7 @@
     {
       "id": "glaze-pour",
       "file": "glaze-pour.mp4",
-      "camera": "Raw/Camera",
+      "camera": "Camera",
       "shows": "White glaze poured over a ceramic plate in a workshop, close up. The pour shot. Horizontal.",
       "source": "pexels",
       "title": "A person pouring a white paint on a plate",
@@ -185,7 +185,7 @@
     {
       "id": "cups-detail",
       "file": "cups-detail.mp4",
-      "camera": "Raw/Camera",
+      "camera": "Camera",
       "shows": "Close-up of finished handmade ceramic cups. The product shot. Vertical.",
       "source": "pexels",
       "title": "Close up video of ceramic cups",
@@ -209,7 +209,7 @@
     {
       "id": "shelves",
       "file": "shelves.mp4",
-      "camera": "Raw/Camera",
+      "camera": "Camera",
       "shows": "Handmade bowls and plates on studio shelves, no people. The workspace shot. Horizontal.",
       "source": "pexels",
       "title": "Close-up shot of various ceramic items in a shelf",
@@ -233,7 +233,7 @@
     {
       "id": "tea-pour",
       "file": "tea-pour.mp4",
-      "camera": "Raw/Camera",
+      "camera": "Camera",
       "shows": "Tea poured into a ceramic cup, close up, vertical. A second pour shot and the closing shot.",
       "source": "pexels",
       "title": "Close up video of a person pouring tea in a cup",
@@ -257,7 +257,7 @@
     {
       "id": "town-aerial",
       "file": "town-aerial.mp4",
-      "camera": "Raw/Camera",
+      "camera": "Camera",
       "shows": "Aerial view of a small town with mountains in winter. The outdoor establishing shot. Horizontal.",
       "source": "pexels",
       "title": "A view of a town from the air",
@@ -281,7 +281,7 @@
     {
       "id": "workout",
       "file": "workout.mp4",
-      "camera": "Raw/Phone",
+      "camera": "Phone",
       "shows": "A man doing push-ups with dumbbells in a gym, vertical. The moving and working-out shot.",
       "source": "pexels",
       "title": "A man doing push ups",
@@ -305,7 +305,7 @@
     {
       "id": "pov-walk",
       "file": "pov-walk.mp4",
-      "camera": "Raw/POV",
+      "camera": "POV",
       "shows": "First-person view walking along a concrete sidewalk, the walk to the studio. Horizontal.",
       "source": "pexels",
       "title": "A person taking video while walking",
@@ -329,7 +329,7 @@
     {
       "id": "phone-scroll",
       "file": "phone-scroll.mp4",
-      "camera": "Raw/Phone",
+      "camera": "Phone",
       "shows": "Close-up of a hand scrolling on a smartphone indoors, vertical.",
       "source": "pexels",
       "title": "Close up on man hand scrolling phone gallery",
@@ -353,8 +353,8 @@
     {
       "id": "laptop-typing",
       "file": "laptop-typing.mp4",
-      "camera": "Raw/Screen",
-      "shows": "Close-up of hands typing on a laptop, vertical. A stand-in for a screen recording (put real screen recordings in Raw/Screen).",
+      "camera": "Screen",
+      "shows": "Close-up of hands typing on a laptop, vertical. A stand-in for a screen recording (put real screen recordings in a Screen camera folder).",
       "source": "pexels",
       "title": "A close up of a person typing on a laptop",
       "page_url": "https://www.pexels.com/video/a-close-up-of-a-person-typing-on-a-laptop-8472307/",

@@ -1,8 +1,12 @@
 """Shared bits for the demo scripts: the clip list, where the demo shoot is, small helpers.
 
-The demo shoot is a normal shoot folder in your content folder, named by the day it was made:
-    <content_root>/<YYYY-MM-DD> Demo Shoot/Raw/<camera>/<clip>.mp4
-Every demo script finds the newest one by itself, so you can run them on different days.
+The demo shoot is a normal video project in your default home (library/homes.py), named by the day it was made,
+with its clips filed as footage of that day:
+    <home>/Videos/<YYYY-MM-DD> Demo Shoot/                  CREDITS.txt, .stock/, Style Tests/Samples, Style Tests/Effects
+    <home>/Footage/<YYYY>/<YYYY-MM-DD>/<camera>/<clip>.mp4   the clips (Camera, POV, Phone, Screen)
+    <home>/Footage Log/Cards/<YYYY>/<YYYY-MM-DD>/<camera>/<clip>.mp4.words.txt   transcripts, where the Footage Log keeps them
+Every demo script finds the newest one by itself, so you can run them on different days. A folder outside the homes
+given with --out/--shoot is laid out the old way (<folder>/Raw/<camera>/<clip>).
 """
 
 from __future__ import annotations
@@ -19,10 +23,12 @@ DEMO_DIR = Path(__file__).resolve().parent
 KIT_ROOT = DEMO_DIR.parent
 sys.path.insert(0, str(KIT_ROOT / "lib"))
 import studio_config as sc  # noqa: E402
+sys.path.insert(0, str(KIT_ROOT / "library"))
+import homes as H  # noqa: E402
 
 CLIPS_FILE = DEMO_DIR / "clips.json"
 SCRIPT_FILE = DEMO_DIR / "narration.md"
-STOCK_DIR = ".stock"          # inside the shoot: clips as downloaded, when a script replaced the Raw copy
+STOCK_DIR = ".stock"          # inside the demo project: clips as downloaded, when a script replaced the footage copy
 SHOOT_RE = re.compile(r"^\d{4}-\d{2}-\d{2} (.+)$")
 
 
@@ -34,42 +40,69 @@ def shoot_title() -> str:
     return load_clips().get("shoot_title") or "Demo Shoot"
 
 
-def find_shoots(root: Path, title: str) -> list[Path]:
-    if not root.is_dir():
-        return []
-    out = []
-    for p in root.iterdir():
-        m = SHOOT_RE.match(p.name)
-        if p.is_dir() and m and m.group(1) == title:
-            out.append(p)
-    return sorted(out, key=lambda p: p.name)
+def demo_home():
+    """The home the demo goes in: the default brand's home (studio.json homes), else the default home."""
+    return H.home_for_brand(sc.load().get("default_brand"))
+
+
+def find_shoots(root: Path | None, title: str) -> list[Path]:
+    """Every '<date> <title>' project in the homes (and, for a content folder not moved yet, every old-layout shoot
+    folder of that name in root), oldest first."""
+    out = [d for d in H.projects() if (m := SHOOT_RE.match(d.name)) and m.group(1) == title]
+    if root and Path(root).is_dir():
+        for p in Path(root).iterdir():
+            m = SHOOT_RE.match(p.name)
+            if p.is_dir() and m and m.group(1) == title and (p / "Raw").is_dir():
+                out.append(p)
+    return sorted(out, key=lambda p: (p.name, str(p)))
 
 
 def shoot_dir(out: str | None = None, create: bool = False) -> Path:
-    """The demo shoot folder: --out if given, else the newest '<date> Demo Shoot' in the content
-    folder, else a new one named for today (made only when create is True)."""
+    """The demo shoot (its project folder): --out if given, else the newest '<date> Demo Shoot' project, else a new
+    one named for today in the default home (made only when create is True)."""
     if out:
         p = Path(out).expanduser().resolve()
     else:
-        root = sc.content_root()
         title = shoot_title()
-        found = find_shoots(root, title)
-        p = found[-1] if found else root / f"{_dt.date.today().isoformat()} {title}"
+        found = find_shoots(sc.content_root(), title)
+        p = found[-1] if found else demo_home().videos / f"{_dt.date.today().isoformat()} {title}"
     if create:
         p.mkdir(parents=True, exist_ok=True)
     return p
 
 
+def _new_layout(shoot: Path) -> bool:
+    h = H.home_of(shoot)
+    return bool(h) and Path(shoot).resolve().parent == h.videos and not (Path(shoot) / "Raw").is_dir()
+
+
+def footage_dir(shoot: Path) -> Path:
+    """Where the demo's clips are: the footage folder for the day the demo shoot is named for, in its home
+    (Footage/<YYYY>/<YYYY-MM-DD>/), or <shoot>/Raw for a folder outside the homes."""
+    shoot = Path(shoot)
+    if not _new_layout(shoot):
+        return shoot / "Raw"
+    m = re.match(r"^(\d{4}-\d{2}-\d{2})", shoot.name)
+    day = m.group(1) if m else _dt.date.today().isoformat()
+    return H.home_of(shoot).footage / day[:4] / day
+
+
+def camera_dir(shoot: Path, camera: str) -> Path:
+    """A camera folder of the demo's footage. clips.json may name it "Camera" or the old way, "Raw/Camera"."""
+    cam = camera[4:] if camera.startswith("Raw/") else camera
+    return footage_dir(shoot) / cam
+
+
 def clip_path(shoot: Path, clip: dict) -> Path:
-    return shoot / clip["camera"] / clip["file"]
+    return camera_dir(shoot, clip["camera"]) / clip["file"]
 
 
 def stock_path(shoot: Path, clip: dict) -> Path:
-    return shoot / STOCK_DIR / clip["file"]
+    return Path(shoot) / STOCK_DIR / clip["file"]
 
 
 def have_clip(shoot: Path, clip: dict) -> Path | None:
-    """The downloaded file if it's there: in .stock once make_narration has voiced it, else in Raw.
+    """The downloaded file if it's there: in .stock once make_narration has voiced it, else in the footage folder.
     Downloads land under their final name only when complete, so a file there is a whole one
     (or one you saved by hand, which may be a different size than listed)."""
     for p in (stock_path(shoot, clip), clip_path(shoot, clip)):
@@ -127,11 +160,13 @@ def read_script(path: Path = SCRIPT_FILE) -> list[str]:
 
 
 def words_path(media: Path) -> Path:
-    """Transcripts sit next to the file: <file>.words.txt, one 'start-end word' per line (seconds)."""
-    return media.with_name(media.name + ".words.txt")
+    """A file's transcript, one 'start-end word' per line (seconds): for footage, beside its log card in the
+    home's Footage Log/Cards (where the Footage Log and the builders look); anywhere else, <file>.words.txt."""
+    return H.words_path(media)
 
 
 def write_words(media: Path, words: list[tuple[float, float, str]]) -> Path:
     p = words_path(media)
+    p.parent.mkdir(parents=True, exist_ok=True)
     p.write_text("".join(f"{a:.2f}-{b:.2f} {w}\n" for a, b, w in words))
     return p

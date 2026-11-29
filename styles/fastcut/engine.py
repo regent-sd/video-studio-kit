@@ -111,7 +111,7 @@ def is_pov(src):
 
 class Reel:
     """One Fast Cut reel. name: the file name stem (a version number is added). shoot: where it goes
-    (<shoot>/Style Tests/); by default the shoot the first clip sits in. keywords: words to highlight in captions
+    (<project>/Style Tests/); by default the project the first clip belongs to. keywords: words to highlight in captions
     (default: picked from the transcript). effects: the effects library list (fxhook). music: a track you picked,
     "file" or "file@start" (fitted to the length, ducked under the voice); none by default."""
 

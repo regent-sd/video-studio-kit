@@ -9,7 +9,8 @@
 Notes are saved next to each video as "<video file>.notes.json" (see README.md).
 A video with a sound map ("<video file>.sound.json", written by ../sound/soundmap.py) gets one timeline row per track.
 A video with an effects map ("<video file>.effects.json", written by ../effects/effectsmap.py) gets a row naming what's on screen.
-Beats come from "<video file>.words.txt" (the Footage Log's transcript format), a matching .srt,
+Beats come from the clip's .words.txt (the Footage Log's transcript format: beside a video, in Footage Log/Cards
+for a camera original), a matching .srt,
 or, with no transcript, the shot changes. Standard library only; needs ffmpeg and ffprobe,
 plus whisper-cli for the Transcribe button. Also serves the Studio page (/studio, studio.py),
 the Footage Log pages (/library) and the Asset Library (/assets, ../assets/browser/serve.py).
@@ -39,6 +40,8 @@ HERE = Path(__file__).resolve().parent
 KIT = HERE.parent
 sys.path.insert(0, str(KIT / "lib"))
 import studio_config as sc  # noqa: E402
+sys.path.insert(0, str(KIT / "library"))
+import homes as H  # noqa: E402  the homes: where footage, videos and each Footage Log live (library/homes.py)
 
 CACHE = Path.home() / ".cache" / "video-review"
 VIDEO_EXT = {".mp4", ".mov", ".m4v"}
@@ -60,7 +63,7 @@ def default_port():
 
 ROOT = content_root()
 PORT = default_port()
-APP_VERSION = 7  # bump when the pages or API change, so an older copy still running isn't reused (5: sound tracks, 6: effects row, 7: new look)
+APP_VERSION = 9  # bump when the pages or API change, so an older copy still running isn't reused (5: sound tracks, 6: effects row, 7: new look, 8: Grade, Radar, 9: homes)
 
 JOBS, JOBS_LOCK, NOTES_LOCK = {}, threading.Lock(), threading.Lock()
 
@@ -120,6 +123,15 @@ def rel_of(p):
 def folder_of(rel):
     f = Path(rel).parent.as_posix()
     return "" if f == "." else f
+
+
+def folder_label(rel):
+    """How the pages name a video's folder: "<project> › Latest", "Footage › 2026-03-14 › Camera" (with the home's
+    name first when there's more than one home), from library/homes.py."""
+    try:
+        return H.describe(ROOT / rel)["label"] or folder_of(rel)
+    except Exception:
+        return folder_of(rel)
 
 
 # ---------- cached analysis ----------
@@ -297,7 +309,7 @@ def parse_srt(f):
 
 
 def load_transcript(p):
-    wf = Path(str(p) + ".words.txt")
+    wf = H.words_path(p)  # beside the video, or in Footage Log/Cards for a camera original
     if wf.exists():
         words = []
         for row in wf.read_text(errors="replace").splitlines():
@@ -337,7 +349,8 @@ def can_transcribe():
 
 
 def transcribe(p):
-    """whisper.cpp with word timing, the same as the Footage Log (library/footage.py), into <video>.words.txt."""
+    """whisper.cpp with word timing, the same as the Footage Log (library/footage.py), into the clip's .words.txt
+    (beside a video, in Footage Log/Cards for a camera original)."""
     f = footage_mod()
     if not f.can_transcribe():
         raise RuntimeError(f"Needs whisper-cli and the model at {f.whisper_model()} (setup/INSTALL.md)")
@@ -631,8 +644,12 @@ def change_notes(p, body):
 
 def library():
     vids = []
-    for dirpath, dirnames, filenames in os.walk(ROOT):
-        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in SKIP_DIRS)
+    hs = H.homes()
+    tops = [d for h in hs for d in (h.videos, h.footage) if d.is_dir()]
+    if H.old_layout():  # shoots not moved to the homes layout yet (library/move_to_homes.py): show them too
+        tops = [ROOT]
+    for dirpath, dirnames, filenames in (w for top in tops for w in os.walk(top)):
+        dirnames[:] = sorted(d for d in dirnames if not d.startswith(".") and d not in SKIP_DIRS and d != "_To Delete")
         for f in filenames:
             if f.startswith(".") or Path(f).suffix.lower() not in VIDEO_EXT:
                 continue
@@ -649,9 +666,11 @@ def library():
                     else:
                         n_open += 1
             rel = rel_of(p)
-            vids.append({"path": rel, "name": f, "folder": folder_of(rel), "size": st.st_size,
-                         "mtime": st.st_mtime, "open": n_open, "done": n_done})
-    return {"root": str(ROOT), "root_name": ROOT.name, "videos": vids}
+            h = H.home_of(p)
+            vids.append({"path": rel, "name": f, "folder": folder_of(rel), "label": folder_label(rel), "size": st.st_size,
+                         "mtime": st.st_mtime, "open": n_open, "done": n_done, "home": h.key if h else ""})
+    return {"root": str(ROOT), "root_name": " · ".join(h.name for h in hs), "videos": vids,
+            "homes": [{"key": h.key, "name": h.name} for h in hs]}
 
 
 def file_stamp(p):
@@ -669,7 +688,7 @@ def info_for(p):
                             "Try again in a minute." if busy else "This file can't be read: ") + ("" if busy else str(e)))
     rel = rel_of(p)
     i.update(
-        path=rel, name=p.name, folder=folder_of(rel),
+        path=rel, name=p.name, folder=folder_of(rel), label=folder_label(rel),
         transcript=load_transcript(p),
         notes=read_notes(p), notes_file=notes_file(p).name,
         can_transcribe=i["has_audio"] and can_transcribe(),
@@ -682,27 +701,39 @@ def info_for(p):
 
 # ---------- footage log + video tracker (see ../library/README.md) ----------
 
-LOG_DIR = ROOT / "Footage Log"
 TRACK_LOCK = threading.Lock()
 STILL_SEM = threading.Semaphore(4)
 TRACK_EDITABLE = ("status", "posted_on", "post_url", "notes", "title", "platform", "style", "brand")
 STATUSES = ("in review", "ready to post", "scheduled", "posted", "shelved", "superseded")
 
 
+def _merged(name, key):
+    """One list from every home's Footage Log (footage-log.json or video-tracker.json); each row says its home."""
+    out, found, updated = [], False, ""
+    for h in H.homes():
+        f = h.log / name
+        if f.exists():
+            d = json.loads(f.read_text())
+            found = True
+            updated = max(updated, d.get("updated", ""))
+            out += [dict(x, home=x.get("home", h.key)) for x in d.get(key, [])]
+    return {key: out, "updated": updated, **({} if found else {"missing": True})}
+
+
 def footage_log():
-    f = LOG_DIR / "footage-log.json"
-    return json.loads(f.read_text()) if f.exists() else {"clips": [], "missing": True}
+    return _merged("footage-log.json", "clips")
 
 
 def tracker_read():
-    f = LOG_DIR / "video-tracker.json"
-    return json.loads(f.read_text()) if f.exists() else {"videos": [], "missing": True}
+    return _merged("video-tracker.json", "videos")
 
 
 def tracker_change(body):
     """Set status / posted_on / post_url / notes / title on one tracked video, then refresh Video Tracker.csv."""
     with TRACK_LOCK:
-        d = tracker_read()
+        h = H.home_of(ROOT / str(body.get("file") or "")) or H.default_home()
+        f = h.log / "video-tracker.json"
+        d = json.loads(f.read_text()) if f.exists() else {"videos": []}
         v = next((x for x in d["videos"] if x["file"] == body.get("file")), None)
         if v is None:
             raise FileNotFoundError(body.get("file") or "file")
@@ -715,12 +746,11 @@ def tracker_change(body):
         if v.get("status") == "posted" and not v.get("posted_on"):
             v["posted_on"] = datetime.now().strftime("%Y-%m-%d")
         d["updated"] = datetime.now().isoformat(timespec="seconds")
-        f = LOG_DIR / "video-tracker.json"
         tmp = f.with_name(f".{f.name}.{uuid.uuid4().hex[:6]}")
         tmp.write_text(json.dumps(d, indent=1, ensure_ascii=False))
         os.replace(tmp, f)
         try:
-            footage_mod().write_tracker_csv(d["videos"])
+            footage_mod().write_tracker_csv(d["videos"], h.log)
         except Exception as e:
             print("Video Tracker.csv not refreshed:", e, file=sys.stderr)
     return v
@@ -777,6 +807,44 @@ def assets_route(h, method, u):
         spec.loader.exec_module(mod)
         _ASSETS = mod
     return _ASSETS.handle(h, method, u)
+
+
+def _load_page_module(name, rel):
+    """A page's server module (grade/serve.py, radar/serve.py), loaded on first use."""
+    import importlib.util
+    f = KIT / rel
+    if not f.is_file():
+        raise FileNotFoundError(f"{rel} isn't in this kit")
+    spec = importlib.util.spec_from_file_location(name, f)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+# ---------- Grade page: colour grading and looks (see ../grade/README.md) ----------
+
+_GRADE = None
+
+
+def grade_route(h, method, u):
+    """Hand /grade and /api/grade/ to grade/serve.py, loaded on first use (it needs numpy)."""
+    global _GRADE
+    if _GRADE is None:
+        _GRADE = _load_page_module("video_review_grade", "grade/serve.py")
+    return _GRADE.handle(h, method, u, resolve=resolve, footage_log=footage_log, root=ROOT)
+
+
+# ---------- Radar page: reels breaking out in the accounts the owner watches (see ../radar/README.md) ----------
+
+_RADAR = None
+
+
+def radar_route(h, method, u):
+    """Hand /radar and /api/radar/ to radar/serve.py, loaded on first use."""
+    global _RADAR
+    if _RADAR is None:
+        _RADAR = _load_page_module("video_review_radar", "radar/serve.py")
+    return _RADAR.handle(h, method, u)
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -866,6 +934,10 @@ class Handler(BaseHTTPRequestHandler):
                 return studio_route(self, method, u)
             if u.path == "/assets" or u.path.startswith("/assets/"):
                 return assets_route(self, method, u)
+            if u.path == "/grade" or u.path.startswith("/api/grade/"):
+                return grade_route(self, method, u)
+            if u.path == "/radar" or u.path.startswith("/api/radar/"):
+                return radar_route(self, method, u)
             p = resolve(rel)
             if u.path == "/api/still.jpg":
                 q = parse_qs(u.query)

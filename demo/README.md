@@ -36,27 +36,32 @@ Useful options:
 
 ## What you get
 
+The demo is laid out like any of your own videos (`library/README.md`): its clips are footage of the day you fetched them, and the samples go in a video project named for that day, both in your default home (the content folder itself, unless `studio.json` lists `homes`).
+
 ```
-<content folder>/<today> Demo Shoot/
-  Raw/Camera/   talking-head.mp4 (with the narration as its sound), talking-head-green.mp4, hands-wheel.mp4,
-                hands-kneading.mp4, hands-carving.mp4, glaze-pour.mp4, cups-detail.mp4, shelves.mp4,
-                tea-pour.mp4, town-aerial.mp4, voiceover.wav, and a .words.txt beside each file with speech
-  Raw/POV/      pov-walk.mp4
-  Raw/Phone/    workout.mp4, phone-scroll.mp4
-  Raw/Screen/   laptop-typing.mp4 (camera footage of a laptop; your real screen recordings go here)
+<home>/Footage/<YYYY>/<today>/
+  Camera/   talking-head.mp4 (with the narration as its sound), talking-head-green.mp4, hands-wheel.mp4,
+            hands-kneading.mp4, hands-carving.mp4, glaze-pour.mp4, cups-detail.mp4, shelves.mp4,
+            tea-pour.mp4, town-aerial.mp4, voiceover.wav
+  POV/      pov-walk.mp4
+  Phone/    workout.mp4, phone-scroll.mp4
+  Screen/   laptop-typing.mp4 (camera footage of a laptop; your real screen recordings go in a Screen folder)
+<home>/Footage Log/Cards/<YYYY>/<today>/Camera/
+            voiceover.wav.words.txt and talking-head.mp4.words.txt: when each word is said
+<home>/Videos/<today> Demo Shoot/
   Style Tests/Samples/   one contact sheet per style and skin
   Style Tests/Effects/   FX_<effect>.mp4 for each effect, and contact.jpg
   .stock/       the talking take as downloaded (silent); make_narration.py starts from it each time
   CREDITS.txt   every clip's title, creator, page and license
 ```
 
-The scripts find the newest `<date> Demo Shoot` folder by themselves, so you can run them on different days. `--out` (fetch) and `--shoot` (the other two) point them at another folder.
+The scripts find the newest `<date> Demo Shoot` project by themselves, so you can run them on different days. `--out` (fetch) and `--shoot` (the other two) point them at another project folder; a folder outside your homes gets the old layout (`<folder>/Raw/<camera>/`).
 
 The story is a small pottery studio: the walk in, a talking take, clay on the wheel, carving, glazing, the finished cups, orders on the laptop and a cup of tea. The workout and phone clips are there for the styles that use them.
 
 **Stock clips have no speech.** `make_narration.py` makes `voiceover.wav` with macOS `say` (or your VoiceStudio voice, if `studio.json` has `voice.profile_id`; if VoiceStudio isn't open it falls back to `say`), transcribes it, and lays it onto the talking take, so captions, voice cuts and word-timed effects have words. The man's lips won't match the computer voice. That's expected in a demo. The narration is Claude's wording, not yours, so don't post it as yours.
 
-To log the demo clips like real footage, say **"log new footage"** after fetching. Delete the demo shoot folder whenever you like; nothing else depends on it.
+To log the demo clips like real footage, say **"log new footage"** after fetching (the cards say `"shoot": "<today> Demo Shoot"`). Delete the demo whenever you like (its project folder, that day's footage folder and its cards); nothing else depends on it.
 
 ## The clips
 

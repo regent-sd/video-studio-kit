@@ -1,0 +1,29 @@
+{
+ "name": "Film Matte",
+ "about": "A Video Studio look: the settings, and a .cube for each kind of footage. Edit it on the Grade page.",
+ "status": "in review",
+ "made_by": "Claude",
+ "notes": "Soft and filmic: lifted, slightly green-tinged blacks, muted colour, creamy highlights.",
+ "settings": {
+  "exposure": 0.0,
+  "contrast": -8.0,
+  "highlights": -25.0,
+  "shadows": 0,
+  "whites": 0,
+  "blacks": 0,
+  "temperature": 8.0,
+  "tint": 0,
+  "vibrance": 0,
+  "saturation": -14.0,
+  "shadow_hue": 165.0,
+  "shadow_tint": 14.0,
+  "highlight_hue": 45.0,
+  "highlight_tint": 12.0,
+  "fade": 32.0,
+  "strength": 100
+ },
+ "trims": {},
+ "created": "",
+ "updated": "",
+ "engine": 4
+}

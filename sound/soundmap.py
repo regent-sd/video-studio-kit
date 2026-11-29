@@ -49,7 +49,8 @@ Checks, and it refuses (writes nothing) when one fails:
   - with --work, the run's finished file must have exactly the same sound as the video (bit for bit).
 
 It only ever writes "<video file>.sound.json". It never changes a video, a notes file or a work folder, and it
-refuses videos in a Raw folder. Standard library only; needs ffmpeg and ffprobe.
+refuses camera originals (a home's Footage folder, or an old shoot's Raw folder). Standard library only; needs
+ffmpeg and ffprobe.
 """
 import argparse
 import json
@@ -409,6 +410,20 @@ def build(video, plan, cue_path, cues_doc, music_title, music_file, made_from=No
     return doc
 
 
+def camera_original(video):
+    """True for a camera original: in a home's Footage folder (library/homes.py), or in an old shoot's Raw folder."""
+    if any(part.lower() == "raw" for part in Path(video).parent.parts):
+        return True
+    try:
+        lib = str(STUDIO / "library")
+        if lib not in sys.path:
+            sys.path.insert(0, lib)
+        import homes
+        return homes.is_footage(video)
+    except Exception:          # no content folder set up
+        return False
+
+
 def buildrecord():
     lib = str(STUDIO / "library")
     if lib not in sys.path:
@@ -427,23 +442,34 @@ def record_plan(rec_file, doc):
 def runs_from_render(render, video_audio):
     """Real SFX runs made from this render (their "video" is it) whose finished file has the video's exact sound."""
     render = Path(render).resolve()
-    cands = set()
+
+    def match(cands):
+        hits = []
+        for f in sorted(cands):
+            try:
+                d = json.loads(f.read_text())
+            except (ValueError, OSError):
+                continue
+            if not d.get("video") or Path(d["video"]).resolve() != render:
+                continue
+            out = d.get("output")
+            if out and Path(out).is_file() and audio_md5(out) == video_audio:
+                hits.append((f.resolve(), d))
+        return hits
+
+    # Beside the render first (where every builder keeps its run). The kit-wide search only runs when nothing is
+    # found there: it reads every builder's work folder, which is slow, and stalls on files a cloud-sync folder
+    # has moved off the Mac.
+    near = set()
     for pat in ("*_resolved_cues.json", "*/*_resolved_cues.json", "*/*/*_resolved_cues.json"):
-        cands |= set(render.parent.glob(pat))
+        near |= set(render.parent.glob(pat))
+    hits = match(near)
+    if hits:
+        return hits
+    wide = set()
     for pat in ("styles/*/work*/**/*_resolved_cues.json", "walkthrough/work*/**/*_resolved_cues.json"):
-        cands |= set(STUDIO.glob(pat))
-    hits = []
-    for f in sorted(cands):
-        try:
-            d = json.loads(f.read_text())
-        except (ValueError, OSError):
-            continue
-        if not d.get("video") or Path(d["video"]).resolve() != render:
-            continue
-        out = d.get("output")
-        if out and Path(out).is_file() and audio_md5(out) == video_audio:
-            hits.append((f.resolve(), d))
-    return hits
+        wide |= set(STUDIO.glob(pat))
+    return match(wide - near)
 
 
 def auto_plan(video):
@@ -535,8 +561,8 @@ def main():
             raise Refuse(f"not a video file: {video}")
         if a.show:
             return show(video)
-        if any(part.lower() == "raw" for part in video.parent.parts):
-            raise Refuse("this is a raw camera clip (it's in a Raw folder); sound maps are for finished videos")
+        if camera_original(video):
+            raise Refuse("this is a camera original (it's in Footage); sound maps are for finished videos")
         if map_path(video).exists() and not a.replace and not a.dry_run:
             raise Refuse(f"{map_path(video).name} is already there (add --replace to make it again)")
         cue_path, cues_doc, made_from, rec_title, rec_file = None, None, None, "", ""

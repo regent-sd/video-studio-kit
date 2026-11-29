@@ -1,0 +1,29 @@
+{
+ "name": "Golden Hour",
+ "about": "A Video Studio look: the settings, and a .cube for each kind of footage. Edit it on the Grade page.",
+ "status": "in review",
+ "made_by": "Claude",
+ "notes": "Warm and soft, like late-afternoon sun: amber highlights, gentle roll-off. Food, mornings, anything lit by a window.",
+ "settings": {
+  "exposure": 0.0,
+  "contrast": 6.0,
+  "highlights": -22.0,
+  "shadows": 6.0,
+  "whites": 0,
+  "blacks": 0,
+  "temperature": 26.0,
+  "tint": 4.0,
+  "vibrance": 14.0,
+  "saturation": 0,
+  "shadow_hue": 25.0,
+  "shadow_tint": 8.0,
+  "highlight_hue": 38.0,
+  "highlight_tint": 16.0,
+  "fade": 5.0,
+  "strength": 100
+ },
+ "trims": {},
+ "created": "",
+ "updated": "",
+ "engine": 4
+}

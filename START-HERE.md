@@ -20,10 +20,10 @@ Everything starts on the **Studio page**, which runs on your Mac only. Say **"op
 
 ## How a video gets made
 
-1. **Film.** Make a shoot folder named by the day (`2026-03-14 Kitchen Remodel`) in your content folder and put the clips in its `Raw/` folders (`Raw/Camera`, `Raw/POV`, `Raw/Phone`…). Tell Claude **"log new footage"**.
+1. **Film.** Put the clips in your content folder's `Footage/<YYYY>/<YYYY-MM-DD>/<camera>/`, by the day you filmed them (`Footage/2026/2026-03-14/Camera`, `…/POV`, `…/Phone`). Tell Claude **"log new footage"**; Claude asks which project they're for.
 2. **Start a card.** On the Studio page, **Start a new edit**: the title, brand, style, footage, what the video is for, and what to keep in or leave out.
 3. **Plan.** Tell Claude **"start the card <name>"**. Claude reads the card, your rules and your brand and shows a plan. Nothing is built until you say go.
-4. **Build.** Claude builds it in the style you picked and saves it to the shoot's `Style Tests/` folder.
+4. **Build.** Claude builds it in the style you picked and saves it to the project's `Videos/<project>/Style Tests/` folder.
 5. **Review.** Open it in Video Review, pause where something should change, press **N** and type a note. Then tell Claude **"apply my notes on <video>"**. Each round makes a new version (v2, v3…).
 6. **Approve.** **"Approve this one."** Claude moves it to `Finished/`, makes the cover and caption, marks it ready to post, names anything new it made, and adds what your notes taught it to your storytelling guide.
 7. **Post**, then tell Claude **"mark <video> posted"**.
@@ -39,9 +39,11 @@ Everything starts on the **Studio page**, which runs on your Mac only. Say **"op
 | `STYLES.md` | The named styles |
 | `CLAUDE.md` | Claude's instructions |
 | `setup/` | Installing, VoiceStudio, brand and sound guides, and `doctor.py` (checks everything) |
+| `mac-app/` | The Video Studio Mac app: say **"install the Video Studio app"** |
+| `setup/TWO-MACS.md` | Optional: the same studio on two Macs |
 
 ## Please don't
 
-- Edit or rename anything in a shoot's `Raw/` folder. Those are the camera originals.
+- Edit or rename anything in `Footage/`. Those are the camera originals.
 - Delete a `.notes.json` file. It holds your notes on that video.
 - Overwrite a video someone left notes on. A fix is always a new version.
