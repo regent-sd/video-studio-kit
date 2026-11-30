@@ -60,6 +60,7 @@ Decide `sync.include` before the first sync. A path taken out of it later keeps 
 4. **Check the content folder** named in `studio.json` is there on this Mac (sign in to the same Drive or Dropbox).
 5. **Check the sync:** `.claude/hooks/studio-sync.sh check`. Then open Claude Code in the folder; the session start syncs.
 6. **The Mac app**, if you use it, is built on each Mac: `mac-app/build.sh --open` (`mac-app/README.md`).
+7. **Sign in the Claude command line** for Video Review's Claude tab: you run `claude auth login` in Terminal (the Claude app's own sign-in doesn't cover it).
 
 ## Kit updates
 

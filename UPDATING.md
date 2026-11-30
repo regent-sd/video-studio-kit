@@ -108,7 +108,17 @@ From the kit folder:
 
 ## What's new, and what to do after updating
 
-Newest first. Do the "After updating" steps of every version newer than theirs, oldest first.
+Newest first. Do the "After updating" steps of every version newer than theirs, oldest first. A version is the date it came out; a second one on the same day ends in `.2`, so `2026-11-29.2` is newer than `2026-11-29`.
+
+### 2026-11-29.2
+
+**What's new:**
+- **Claude in the editor**: a Claude tab in Video Review, so the owner can talk to Claude about the video they're watching without switching windows. Each video keeps its own conversation beside it (`<video file>.chat.json`), and it follows the video to each new version. **Apply my notes**, **Approve this one** and the Grade tab's **Use in a video** now send their words to Claude there instead of copying them. **Open in Claude app** carries the same conversation on in the Claude app. Details: `review/README.md`, "Claude in the editor".
+
+**After updating:**
+
+1. **Sign in the command line.** The Claude tab runs the `claude` command itself, which signs in separately from the Claude app. Run `setup/doctor.py`: if "command line signed in" isn't ready, they run `claude auth login` in Terminal and finish in the browser (once per Mac; on a second Mac too).
+2. **Restart the review server** if it's running, so the new page and `/api/chat` load: in the Mac app, Server ▸ Restart Server; otherwise stop and start `review/review.py`.
 
 ### 2026-11-29
 

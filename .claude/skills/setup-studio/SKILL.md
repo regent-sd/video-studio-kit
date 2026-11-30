@@ -7,7 +7,7 @@ description: First-time setup of the video studio kit on a new Mac — install t
 
 You're setting up this kit for its new owner. Work through it in order, one part at a time, and tell them what's next before each part. It takes an hour or two, mostly downloads. They can stop and pick up later: `setup/doctor.py` always shows where things stand.
 
-**Ask before every download or install**: say what it is, where it comes from and roughly how big. Some steps the person must do themselves (anything that asks for their Mac password, `claude mcp add`, opening an unnotarized app, typing `/plugin`); give them the exact command and wait for "done".
+**Ask before every download or install**: say what it is, where it comes from and roughly how big. Some steps the person must do themselves (anything that asks for their Mac password, `claude mcp add`, `claude auth login`, opening an unnotarized app, typing `/plugin`); give them the exact command and wait for "done".
 
 ## 1. Where things stand
 

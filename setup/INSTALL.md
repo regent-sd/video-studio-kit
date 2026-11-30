@@ -101,6 +101,8 @@ In Claude Code, type `/plugin` and install:
 
 Restart Claude Code afterwards so the new tools load.
 
+**Sign in the command line too.** Video Review's Claude tab runs the `claude` command itself, and it signs in separately from the Claude app. In Terminal, **you** run `claude auth login` and finish in the browser. `claude auth status` then says `"loggedIn": true`. Once per Mac.
+
 ## 8. Earshot (so Claude can judge sound)
 
 Claude can't hear. Earshot describes, compares and measures sound so it can check a mix, pick a sound effect, or catch a clipped word.

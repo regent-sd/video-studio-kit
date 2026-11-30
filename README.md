@@ -7,7 +7,7 @@ What's inside:
 - **Three editing styles**: Fast Cut (a new layout every 1–2 s, in a Dark or your Brand skin), Talking Head Classic (title box, word-by-word captions, punch-in jump cuts) and Hands-On Classic (warm grade, hands at work, hook title, music bed, end card). `STYLES.md`
 - **40+ visual effects and transitions**, each with its own slash command. `effects/README.md`
 - **A sound-effects pass** with real recorded sounds placed on the right frames, checked by ear-substitute tools so nothing lands on a word. `sound/README.md`
-- **Video Review and the Studio page**: watch a cut, press N, type a note at that exact moment; Claude applies your notes as a new version. `review/README.md`
+- **Video Review and the Studio page**: watch a cut, press N, type a note at that exact moment; Claude applies your notes as a new version. A Claude tab beside the video lets you talk to Claude about it without leaving the page. `review/README.md`
 - **Footage Log**: every raw clip transcribed and described, searchable by what's in it and what's said. `library/README.md`
 - **Asset Library**: a tagged, searchable catalog of your photos, logos and print pieces. `assets/README.md`
 - **Your brand and voice**: colours, fonts, logo, keep-out list and how you sound, set up by a short interview. `setup/BRAND-SETUP.md`

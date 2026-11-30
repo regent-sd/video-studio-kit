@@ -101,6 +101,21 @@ def check_python() -> None:
 def check_claude() -> None:
     g = "Claude Code"
     add(g, "claude command", OK if which("claude") else WARN, which("claude") or "", "" if which("claude") else "Install Claude Code: https://claude.com/claude-code")
+    if which("claude"):
+        # the editor's Claude tab runs `claude -p`, which needs the command line signed in (the app's sign-in is separate).
+        # Run it the way review/chat.py does, without what a Claude session passes to the programs it starts.
+        env = dict(os.environ)
+        nested = "CLAUDECODE" in env
+        for k in list(env):
+            if k != "CLAUDE_CONFIG_DIR" and (k.startswith("CLAUDE") or (nested and k.startswith(("ANTHROPIC_", "MCP_")))):
+                env.pop(k)
+        try:
+            r = subprocess.run(["claude", "auth", "status"], capture_output=True, text=True, timeout=20, env=env)
+            signed = bool(json.loads(r.stdout or "{}").get("loggedIn"))
+        except (OSError, ValueError, subprocess.TimeoutExpired):
+            signed = False
+        add(g, "command line signed in", OK if signed else WARN, "for Video Review's Claude tab",
+            "" if signed else "You run in Terminal: claude auth login (the Claude app's sign-in doesn't cover it)")
     skills = HOME / ".claude/skills"
     for s, fix in (("earshot", "setup/INSTALL.md, step 8"), ("real-sound", "setup/INSTALL.md, step 8"), ("real-sfx", "setup/INSTALL.md, step 9")):
         p = skills / s

@@ -2,7 +2,7 @@
 
 An optional Mac app for Video Review and the Studio pages. It has its own Dock icon, windows and menus, so no browser tab or Terminal is needed. Once it's built, open **Video Studio** from `~/Applications` (Spotlight finds it too).
 
-The app is a window onto the same Video Review server (`review/review.py`), showing the same pages and reading and writing the same files. Notes are still saved next to each video as `<video file>.notes.json`, cards still go to `cards/`, and the tracker is unchanged. So **Claude works with it exactly as with the browser pages**: "apply my notes on …", "what needs me?", building and finishing videos. A note left in the app is a note Claude can read.
+The app is a window onto the same Video Review server (`review/review.py`), showing the same pages and reading and writing the same files. Notes are still saved next to each video as `<video file>.notes.json`, cards still go to `cards/`, and the tracker is unchanged. So **Claude works with it exactly as with the browser pages**: "apply my notes on …", "what needs me?", building and finishing videos. A note left in the app is a note Claude can read. The editor's Claude tab also talks to Claude from inside the app (`../review/README.md`, "Claude in the editor"); quitting the app or **Restart Server** stops a reply that's still in progress.
 
 ## What it does
 

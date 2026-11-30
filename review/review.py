@@ -63,7 +63,7 @@ def default_port():
 
 ROOT = content_root()
 PORT = default_port()
-APP_VERSION = 9  # bump when the pages or API change, so an older copy still running isn't reused (5: sound tracks, 6: effects row, 7: new look, 8: Grade, Radar, 9: homes)
+APP_VERSION = 10  # bump when the pages or API change, so an older copy still running isn't reused (5: sound tracks, 6: effects row, 7: new look, 8: Grade, Radar, 9: homes, 10: Claude in the editor)
 
 JOBS, JOBS_LOCK, NOTES_LOCK = {}, threading.Lock(), threading.Lock()
 
@@ -847,6 +847,23 @@ def radar_route(h, method, u):
     return _RADAR.handle(h, method, u)
 
 
+# ---------- Claude in the editor: one conversation per video (see chat.py and README.md) ----------
+
+_CHAT = None
+
+
+def chat_route(h, method, u):
+    """Hand /api/chat to chat.py, loaded on first use."""
+    global _CHAT
+    if _CHAT is None:
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("video_review_chat", HERE / "chat.py")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _CHAT = mod
+    return _CHAT.handle(h, method, u, resolve=resolve, root=ROOT)
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version = "VideoReview/1"
 
@@ -938,6 +955,8 @@ class Handler(BaseHTTPRequestHandler):
                 return grade_route(self, method, u)
             if u.path == "/radar" or u.path.startswith("/api/radar/"):
                 return radar_route(self, method, u)
+            if u.path == "/api/chat":
+                return chat_route(self, method, u)
             p = resolve(rel)
             if u.path == "/api/still.jpg":
                 q = parse_qs(u.query)

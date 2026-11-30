@@ -367,6 +367,56 @@ details .vrow:first-of-type { border-top: 0; }
 .clinput:focus-within { border-color: var(--acc); }
 .clinput input { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font-size: 12.5px; }
 .sendbtn { width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 9px; background: var(--acc); color: var(--acc-ink); }
+.sendbtn:disabled { opacity: .45; cursor: default; }
+
+/* the Claude tab: one conversation per video, run by Claude on this Mac (chat.py) */
+.clinput { height: auto; min-height: 40px; align-items: flex-end; padding: 5px 5px 5px 12px; }
+.clinput textarea { flex: 1; min-width: 0; border: 0; outline: none; background: transparent; color: var(--text); font: inherit; font-size: 12.5px; line-height: 1.45;
+  resize: none; padding: 5px 0; max-height: 112px; overflow-y: auto; scrollbar-width: thin; }
+.tabs .spin { width: 9px; height: 9px; margin: 0; border-width: 1.5px; }
+.tabs { gap: 1px; }
+.tabs button { padding: 0 4px; gap: 4px; } /* five tabs fit in the side panel */
+#chatPanel .phead { align-items: center; }
+.chatlist { display: flex; flex-direction: column; gap: 12px; padding: 2px 2px 10px; }
+.cmsg { font-size: 12.5px; line-height: 1.5; word-wrap: break-word; overflow-wrap: anywhere; }
+.cmsg.you { align-self: flex-end; max-width: 90%; padding: 8px 11px; border-radius: 14px 14px 4px 14px; background: var(--acc-soft); white-space: pre-wrap; }
+.cmsg.you.queued { opacity: .7; }
+.cwhen { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; font-size: 11px; color: var(--muted); white-space: normal; }
+.cwhen .tcchip { height: 20px; }
+.cmsg.claude { display: flex; flex-direction: column; gap: 7px; padding-right: 4px; }
+.chead { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--faint); }
+.chead .clmark { width: 20px; height: 20px; border-radius: 7px; }
+.chead .clmark .i { width: 12px; height: 12px; }
+.ctext p { margin: 0 0 7px; }
+.ctext p:last-child, .ctext ul:last-child, .ctext ol:last-child { margin-bottom: 0; }
+.ctext ul, .ctext ol { margin: 0 0 7px; padding-left: 18px; }
+.ctext li { margin: 2px 0; }
+.ctext code { font: 500 11.5px var(--mono); padding: 1px 4px; border-radius: 5px; background: var(--panel-2); border: 1px solid var(--line); }
+.ctext pre { margin: 0 0 7px; padding: 8px 10px; border-radius: 9px; background: var(--panel-2); border: 1px solid var(--line); font: 500 11px var(--mono); white-space: pre-wrap; overflow-x: auto; }
+.ctext a { color: var(--acc-text); }
+.tlink { display: inline; padding: 0 3px; margin: 0 -1px; border: 0; border-radius: 5px; background: var(--acc-soft); color: var(--acc-text); font: 600 11.5px var(--mono); cursor: pointer; }
+.tlink:hover { filter: brightness(1.08); }
+.csteps { font-size: 11.5px; color: var(--faint); }
+.csteps summary { cursor: pointer; list-style: none; display: inline-flex; align-items: center; gap: 5px; user-select: none; }
+.csteps summary::-webkit-details-marker { display: none; }
+.csteps summary::before { content: "›"; display: inline-block; width: 8px; transition: transform .15s; }
+.csteps[open] summary::before { transform: rotate(90deg); }
+.csteps ol { margin: 5px 0 0; padding: 0 0 0 12px; list-style: none; display: flex; flex-direction: column; gap: 3px; border-left: 2px solid var(--line); }
+.csteps li { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.csteps li.err { color: var(--err); }
+.cnow { display: flex; align-items: center; gap: 7px; font-size: 11.5px; color: var(--muted); min-width: 0; }
+.cnow .lbl { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cnow .spin { margin: 0; flex: none; }
+.cbox { display: flex; flex-direction: column; gap: 6px; padding: 9px 11px; border-radius: 11px; background: var(--panel-2); border: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.cbox b { color: var(--text); font-weight: 650; }
+.cbox.warn { border-color: var(--pink-soft); }
+.cbox .grow { gap: 6px; }
+.cbox code { font: 500 11.5px var(--mono); padding: 2px 6px; border-radius: 6px; background: var(--panel); border: 1px solid var(--line); color: var(--text); user-select: all; }
+.cerr { color: var(--err); font-size: 12px; white-space: pre-wrap; }
+.cempty { padding: 8px 4px; color: var(--muted); font-size: 12.5px; line-height: 1.5; }
+.cempty b { color: var(--text); }
+.cempty ul { margin: 6px 0 0; padding-left: 18px; color: var(--faint); }
+.cnote { font-size: 11px; color: var(--faint); text-align: center; }
 
 @media (min-width: 1321px) { #siblings { display: none; } } /* the project panel lists them */
 @media (max-width: 1320px) {
@@ -442,7 +492,7 @@ details .vrow:first-of-type { border-top: 0; }
           <span><kbd>\</kbd></span><span>Hold on the Grade tab: camera colour</span>
         </div>
       </div>
-      <button id="handBtn" class="btn primary" title="Copy the request for Claude">Hand to Claude <span id="handCount" class="hc"></span></button>
+      <button id="handBtn" class="btn primary" title="Ask Claude to apply the open notes (in the Claude tab)">Hand to Claude <span id="handCount" class="hc"></span></button>
     </div>
   </header>
 
@@ -501,6 +551,7 @@ details .vrow:first-of-type { border-top: 0; }
         <button data-tab="beats" role="tab">Beats <span id="beatCount" class="count"></span></button>
         <button data-tab="screen" role="tab" id="screenTab" hidden>On screen <span id="fxCount" class="count"></span></button>
         <button data-tab="grade" role="tab" title="Colour: try a look on this video">Grade</button>
+        <button data-tab="chat" role="tab" title="Talk to Claude about this video">Claude <span id="chatCount" class="count"></span></button>
       </nav>
       <section id="notesPanel" class="panel">
         <div id="composer" class="composer" hidden>
@@ -542,21 +593,27 @@ details .vrow:first-of-type { border-top: 0; }
           <div class="ghead">Look</div>
           <div class="grow"><select id="gLook" aria-label="Saved look"></select><span id="gLookStatus" class="status" hidden></span></div>
           <div class="grow"><input id="gName" class="gname" placeholder="Name, e.g. Warm Evening" maxlength="60" aria-label="Look name" autocomplete="off"><button id="gSave" class="btn sm primary">Save</button></div>
-          <div class="grow"><button id="gReset" class="btn sm">Reset</button><button id="gApprove" class="btn sm" hidden title="Claude made this look. Approving it means it can be used in videos.">Approve</button><button id="gUse" class="btn sm" hidden title="Copy the words that ask Claude to use this look">Use in a video</button><span id="gMsg" class="faint small"></span></div>
+          <div class="grow"><button id="gReset" class="btn sm">Reset</button><button id="gApprove" class="btn sm" hidden title="Claude made this look. Approving it means it can be used in videos.">Approve</button><button id="gUse" class="btn sm" hidden title="Ask Claude to rebuild this video with this look (in the Claude tab)">Use in a video</button><span id="gMsg" class="faint small"></span></div>
           <div id="gErr" class="hint err" hidden style="margin:0"></div>
           <div id="gControls"></div>
         </div></div>
       </section>
+      <section id="chatPanel" class="panel">
+        <div class="phead"><h3>Claude</h3><span id="chatSub" class="faint small"></span><span class="spacer"></span>
+          <button id="chatDesk" class="btn sm" hidden title="Carry on with this conversation in the Claude app, where Claude can ask before it does something">Open in Claude app</button>
+          <button id="chatNew" class="btn sm" hidden title="Put this conversation away and start a new one about this video">New chat</button></div>
+        <div id="chatScroll" class="scroll"><div id="chatList" class="chatlist"></div></div>
+      </section>
       <div class="claude">
-        <div class="clhead"><span class="clmark"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></span><b>Claude</b><span class="faint small">reads the notes saved here</span></div>
+        <div class="clhead"><span class="clmark"><svg class="i" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8zM19 16l.8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8z"/></svg></span><b>Claude</b><span id="clSub" class="faint small">works on this video with you</span></div>
         <div id="clMsg" class="clmsg"></div>
         <div class="clasks">
           <button class="clask" data-ask="apply"><span class="ci"><svg class="i" viewBox="0 0 24 24"><path d="M4 20l10-10M14 4l1 2 2 1-2 1-1 2-1-2-2-1 2-1z"/></svg></span><span class="ct"><b>Apply my notes</b><span id="clApplySub"></span></span></button>
           <button class="clask" data-ask="approve"><span class="ci"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM8 12.5l2.7 2.7L16 10"/></svg></span><span class="ct"><b>Approve this one</b><span>Finished folder, cover, captions</span></span></button>
         </div>
         <form id="clForm" class="clinput">
-          <input id="clText" placeholder="Ask about this moment…" aria-label="Ask Claude about this moment" autocomplete="off">
-          <button class="sendbtn" aria-label="Copy the question for Claude" title="Copy the question for Claude"><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+          <textarea id="clText" rows="1" placeholder="Message Claude about this video…" aria-label="Message Claude about this video" autocomplete="off"></textarea>
+          <button id="clSend" class="sendbtn" aria-label="Send to Claude" title="Send to Claude (Enter). It's told where the playhead is."><svg class="i" viewBox="0 0 24 24" style="width:15px;height:15px"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
         </form>
       </div>
     </aside>
@@ -580,6 +637,7 @@ const S = { videos: [], homes: [], root: '', path: null, info: null, tr: null, b
   wave: null, shots: null, strip: null, stripImg: null, pps: 0, fit: true, composing: null, editingId: null,
   selNote: null, activeBeat: -1, transcribing: false, trError: '', pollT: 0, anaT: 0, raf: 0,
   sound: null, soundView: 'tracks', effects: null, fxNowKey: null, track: new Map(), trackT: 0, tab: 'beats', ambT: 0 };
+const C = { d: null, path: null, t: 0, unread: false, count: 0, jump: false }; // the Claude tab's conversation (chat.py)
 
 async function api(url, body) {
   const opts = body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Video-Review': '1' }, body: JSON.stringify(body) };
@@ -766,7 +824,9 @@ async function openVideo(path) {
   video.src = '/media?' + qp(path);
   video.playbackRate = +$('#rate').value;
   G.path = null; G.frame = null; $('#gcv').hidden = true;
-  showTab(S.tab === 'grade' ? 'grade' : 'beats'); // the Grade tab stays open from video to video, to try one look on several
+  C.d = null; C.unread = false; C.count = 0; clearTimeout(C.t);
+  $('#chatList').innerHTML = ''; $('#chatSub').textContent = ''; $('#chatCount').innerHTML = '';
+  showTab(S.tab === 'grade' || S.tab === 'chat' ? S.tab : 'beats'); // the Grade and Claude tabs stay open from video to video
   renderBeats(); renderNotes(); draw();
   renderProject();
   try { S.info = await api('/api/info?' + qp(path)); }
@@ -779,7 +839,8 @@ async function openVideo(path) {
   if (S.info.label) $('#vFolder').textContent = S.info.label;
   $('#tcDur').textContent = tc(S.info.duration);
   buildBeats(); renderBeats(); renderNotes(); fitTimeline();
-  if (S.notes.some(n => n.status !== 'done') && S.tab !== 'grade') showTab('notes');
+  if (S.notes.some(n => n.status !== 'done') && S.tab !== 'grade' && S.tab !== 'chat') showTab('notes');
+  chatLoad(true);
   fillSiblings();
   loadSound(path);
   loadEffects(path);
@@ -787,7 +848,7 @@ async function openVideo(path) {
   S.pollT = setInterval(pollNotes, 4000);
 }
 function leaveEditor() {
-  clearInterval(S.pollT); clearTimeout(S.anaT); cancelAnimationFrame(S.raf);
+  clearInterval(S.pollT); clearTimeout(S.anaT); cancelAnimationFrame(S.raf); clearTimeout(C.t);
   if (S.path) { video.pause(); video.removeAttribute('src'); video.load(); }
   S.path = null;
   $('#keysPop').hidden = true;
@@ -1034,7 +1095,11 @@ function renderClaude(open) {
   const name = S.path ? S.path.split('/').pop() : '';
   const v = (name.match(/[-_ ](v\d+)\b/i) || [])[1];
   const on = v ? ' on ' + v : '';
-  $('#clMsg').innerHTML = open
+  const busy = C.path === S.path && chatBusy(C.d);
+  $('#clMsg').innerHTML = busy
+    ? `<span class="spin"></span>Claude is working.<br><span>${esc(C.d.run.step || 'Open the Claude tab to watch.')}</span>`
+    : C.unread ? `Claude replied.<br><span>It's in the Claude tab.</span>`
+    : open
     ? `${open} open note${open > 1 ? 's' : ''}${esc(on)}.<br><span>Ready when you are.</span>`
     : S.notes.length ? `Every note is done${esc(on)}.<br><span>Watch it through once more.</span>`
     : `No notes yet.<br><span>Pause where something should change and press N.</span>`;
@@ -1141,22 +1206,192 @@ async function pollNotes() {
   } catch { /* server stopped; keep what's on screen */ }
 }
 
-/* ---------- the Claude card: copies the words to paste to Claude ---------- */
-$('#handBtn').addEventListener('click', () => copyText(askApply()));
+/* ---------- Claude in the editor: one conversation per video, run by Claude on this Mac (chat.py) ---------- */
+const SPARK = 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z';
+const chatBusy = d => !!(d && d.run && (d.run.status === 'starting' || d.run.status === 'running'));
+const tcSec = s => { const m = String(s).match(/^(\d+):(\d{2})(?:\.(\d{1,2}))?$/); return m ? +m[1] * 60 + +m[2] + (m[3] ? +m[3].padEnd(2, '0') / 100 : 0) : 0; };
+function mdInline(s) {
+  return esc(s)
+    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+    .replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>')
+    .replace(/\[([^\]\n]+)\]\((https?:[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
+    .replace(/(^|[^\w:.])(\d{1,2}:\d{2}(?:\.\d{1,2})?)(?![\w:])/g, '$1<button class="tlink" data-tc="$2" title="Go to $2">$2</button>');
+}
+function mdBlock(s) { // paragraphs and lists, enough for Claude's short replies
+  const out = []; let list = null, para = [];
+  const flushP = () => { if (para.length) { out.push('<p>' + para.map(mdInline).join('<br>') + '</p>'); para = []; } };
+  const flushL = () => { if (list) { out.push(`<${list.tag}>` + list.items.map(i => '<li>' + mdInline(i) + '</li>').join('') + `</${list.tag}>`); list = null; } };
+  for (const raw of String(s).split('\n')) {
+    const line = raw.trimEnd();
+    const ul = line.match(/^\s*[-*•]\s+(.*)$/), ol = line.match(/^\s*\d+[.)]\s+(.*)$/), h = line.match(/^#{1,6}\s+(.*)$/);
+    if (ul || ol) {
+      flushP();
+      const tag = ul ? 'ul' : 'ol';
+      if (!list || list.tag !== tag) { flushL(); list = { tag, items: [] }; }
+      list.items.push((ul || ol)[1]);
+    } else if (!line.trim()) { flushP(); flushL(); }
+    else if (h) { flushP(); flushL(); out.push('<p><b>' + mdInline(h[1]) + '</b></p>'); }
+    else if (list && /^\s{2,}\S/.test(raw)) list.items[list.items.length - 1] += ' ' + line.trim();
+    else { flushL(); para.push(line); }
+  }
+  flushP(); flushL();
+  return out.join('');
+}
+const md = s => String(s || '').split(/```[\w-]*\n?/).map((b, i) => i % 2 ? `<pre>${esc(b.replace(/\n$/, ''))}</pre>` : mdBlock(b)).join('');
+const vname = rel => bare(String(rel || '').split('/').pop());
+function partsHtml(parts, live, step) {
+  const out = []; let steps = [];
+  const flush = last => {
+    if (!steps.length) return;
+    const n = steps.length;
+    out.push(`<details class="csteps"><summary>${n} step${n > 1 ? 's' : ''}</summary><ol>` +
+      steps.map(s => `<li class="${s.err ? 'err' : ''}" title="${esc(s.label)}">${esc(s.label)}</li>`).join('') + '</ol></details>');
+    steps = [];
+  };
+  (parts || []).forEach(p => { if (p.k === 'step') steps.push(p); else if ((p.text || '').trim()) { flush(false); out.push(`<div class="ctext">${md(p.text)}</div>`); } });
+  flush(true);
+  return out.join('');
+}
+function youHtml(m, queued) {
+  const other = m.video && S.path && m.video !== S.path.split('/').pop();
+  return `<div class="cmsg you${queued ? ' queued' : ''}"><div class="cwhen"><button class="tcchip" data-tc="${tc(m.t)}" title="Go to this moment">${tc(m.t)}</button>` +
+    `${other ? `<span>on ${esc(bare(m.video))}</span>` : ''}${queued ? '<span>· waiting for Claude</span>' : ''}</div>${esc(m.text)}</div>`;
+}
+function openBtns(list) {
+  return (list || []).map(r => `<div class="cbox"><span>Made <b>${esc(vname(r))}</b></span>` +
+    (r === S.path ? '<span class="faint small">You\'re watching it.</span>' : `<div class="grow"><button class="btn sm primary" data-open="${esc(r)}">Open it</button></div>`) + '</div>').join('');
+}
+function claudeHtml(m) {
+  const body = partsHtml(m.parts, false);
+  const extra = [];
+  if (m.forked) extra.push('<div class="cnote">This conversation is open in the Claude app, so this reply carried on in a copy here, with everything said in both places so far. What you say next in the app stays there.</div>');
+  if (m.status === 'stopped') extra.push('<div class="cnote">Stopped.</div>');
+  if (m.error) extra.push(`<div class="cerr">${esc(m.error)}</div>`);
+  if (m.denials && m.denials.length) extra.push(`<div class="cbox warn"><span>Claude needed your OK for: <b>${m.denials.map(esc).join('</b>, <b>')}</b></span>` +
+    `<span>Say yes in a message here, or carry on in the Claude app, where it can ask you.</span><div class="grow"><button class="btn sm" data-act="desktop">Open in Claude app</button></div></div>`);
+  extra.push(openBtns((m.new_videos || []).filter(r => !m.moved_to || r === m.moved_to)));
+  return `<div class="cmsg claude"><div class="chead"><span class="clmark">${icon(SPARK)}</span><span>Claude</span></div>${body || (m.status === 'done' ? '<div class="ctext faint">(Done, with nothing to say.)</div>' : '')}${extra.join('')}</div>`;
+}
+function renderChat() {
+  const d = C.d; if (!d) return;
+  const run = d.run, busy = chatBusy(d), msgs = d.chat.messages;
+  const sc = $('#chatScroll'), atEnd = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 40;
+  const queued = busy && run.queue ? run.queue.length : 0;
+  const shown = queued ? msgs.slice(0, msgs.length - queued) : msgs;
+  $('#chatSub').textContent = busy ? 'Working…' : '';
+  $('#chatNew').hidden = !msgs.length || busy || !!d.from;
+  $('#chatDesk').hidden = !(d.chat.session && d.session_here && msgs.length && !busy);
+  const html = [];
+  if (!d.signed_in) html.push(`<div class="cbox warn"><b>Claude isn't signed in on this Mac yet</b><span>The Claude app signs itself in separately. Do this once: open Terminal, run the line below, and sign in with your Claude account in the browser.</span>
+    <div class="grow"><code>claude auth login</code><button class="btn sm" data-act="copylogin">Copy</button></div><span class="faint small">Then come back here and send your message.</span></div>`);
+  if (d.from) html.push(`<div class="cbox"><span>This carries on the conversation from <b>${esc(vname(d.from))}</b>. Your next message continues it here.</span><div class="grow"><button class="btn sm" data-act="new">Start fresh instead</button></div></div>`);
+  else if (d.chat.continued_from) html.push(`<div class="cnote">Started on ${esc(vname(d.chat.continued_from))}</div>`);
+  if (d.chat.earlier) html.push(`<div class="cnote">${d.chat.earlier} earlier conversation${d.chat.earlier > 1 ? 's' : ''} saved with this video</div>`);
+  if (!shown.length && !busy) html.push(`<div class="cempty"><b>Ask Claude about this video, or tell it what to change.</b> It knows where the playhead is when you send.
+    <ul><li>“Tighten the cut at 0:12”</li><li>“Why does the music jump here?”</li><li>“Apply my notes”</li></ul></div>`);
+  shown.forEach(m => html.push(m.role === 'you' ? youHtml(m) : claudeHtml(m)));
+  if (busy) {
+    const label = run.step || (run.status === 'starting' ? 'Starting Claude…' : 'Thinking…');
+    html.push(`<div class="cmsg claude"><div class="chead"><span class="clmark">${icon(SPARK)}</span><span>Claude</span></div>${partsHtml(run.parts, true)}
+      <div class="cnow"><span class="spin"></span><span class="lbl">${esc(label)}</span><button class="btn sm" data-act="stop">Stop</button></div></div>`);
+    msgs.slice(msgs.length - queued).forEach(m => html.push(youHtml(m, true)));
+  } else if (msgs.length && msgs[msgs.length - 1].role === 'you' && !d.from) {
+    html.push('<div class="cnote">No reply. Claude was stopped before it answered (the server may have restarted). Send it again if it\'s still needed.</div>');
+  }
+  if (d.chat.continued_in && !d.from) html.push(`<div class="cbox"><span>This conversation carried on with <b>${esc(vname(d.chat.continued_in))}</b>.</span>
+    <div class="grow"><button class="btn sm primary" data-open="${esc(d.chat.continued_in)}">Open it</button><button class="btn sm" data-act="new">New chat here</button></div></div>`);
+  $('#chatList').innerHTML = html.join('');
+  if (atEnd || C.jump) { sc.scrollTop = sc.scrollHeight; C.jump = false; }
+  const cc = $('#chatCount');
+  cc.innerHTML = busy ? '<span class="spin"></span>' : C.unread ? '•' : '';
+  cc.classList.toggle('hot', C.unread && !busy);
+  const locked = !!d.chat.continued_in && !d.from;
+  $('#clText').disabled = locked; $('#clSend').disabled = locked;
+  $('#clText').placeholder = locked ? 'This conversation carried on with a newer version' : busy ? 'Message Claude (it reads it when it finishes)…' : 'Message Claude about this video…';
+  renderClaude(S.notes.filter(n => n.status !== 'done').length);
+}
+async function chatLoad(jump) {
+  const p = S.path; if (!p) return;
+  clearTimeout(C.t);
+  let d;
+  try { d = await api('/api/chat?' + qp(p)); }
+  catch { C.t = setTimeout(chatLoad, 8000); return; }
+  if (S.path !== p) return;
+  const was = C.path === p ? C.d : null, wasBusy = chatBusy(was);
+  const n = d.chat.messages.length, last = d.chat.messages[n - 1];
+  if (was && n > C.count && last && last.role === 'claude' && S.tab !== 'chat') C.unread = true;
+  if (wasBusy && !chatBusy(d) && last && last.role === 'claude') {
+    if (S.tab !== 'chat') toast(last.moved_to ? `Claude made ${vname(last.moved_to)}. It's in the Claude tab.` : 'Claude replied. It\'s in the Claude tab.');
+    pollNotes(); // the video may have been re-rendered in place
+    if (last.new_videos && last.new_videos.length) loadVideos().then(renderProject).catch(() => {});
+  }
+  C.d = d; C.path = p; C.count = n; if (jump) C.jump = true;
+  renderChat();
+  C.t = setTimeout(chatLoad, chatBusy(d) ? 900 : S.tab === 'chat' && !document.hidden ? 5000 : 20000);
+}
+async function chatOp(body) {
+  const p = S.path; if (!p) return null;
+  try { const d = await api('/api/chat?' + qp(p), body); if (S.path === p && d.chat) { C.d = d; C.path = p; C.count = d.chat.messages.length; C.jump = true; renderChat(); } return d; }
+  catch (e) {
+    if (e.message === 'signin') { if (C.d) { C.d.signed_in = false; renderChat(); } showTab('chat'); return null; }
+    toast(e.message); return null;
+  } finally { clearTimeout(C.t); C.t = setTimeout(chatLoad, 900); }
+}
+async function chatSend(text) {
+  text = String(text || '').trim();
+  if (!text || !S.path) return false;
+  showTab('chat');
+  const d = await chatOp({ op: 'send', text, t: Math.round((video.currentTime || 0) * 100) / 100 });
+  return !!d;
+}
+function growInput() { const ta = $('#clText'); ta.style.height = 'auto'; ta.style.height = Math.min(112, ta.scrollHeight) + 'px'; }
+$('#clText').addEventListener('input', growInput);
+$('#clText').addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#clForm').requestSubmit(); }
+});
+$('#clForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const ta = $('#clText'), text = ta.value.trim(); if (!text) return;
+  ta.value = ''; growInput();
+  if (!await chatSend(text)) { if (!ta.value) { ta.value = text; growInput(); } }
+});
+$('#handBtn').addEventListener('click', () => chatSend(askApply()));
 document.querySelector('.clasks').addEventListener('click', e => {
   const b = e.target.closest('[data-ask]'); if (!b || !S.path) return;
   const name = S.path.split('/').pop();
   if (b.dataset.ask === 'apply') {
     if (!S.notes.some(n => n.status !== 'done')) return toast('No open notes on this video yet.');
-    copyText(askApply());
-  } else copyText(`Approve this one: "${name}"`);
+    return chatSend(askApply());
+  }
+  // approving moves files and makes the posting package, so it takes a second press
+  if (b.dataset.armed) { delete b.dataset.armed; b.querySelector('.ct span').textContent = 'Finished folder, cover, captions'; return chatSend(`Approve this one: "${name}"`); }
+  b.dataset.armed = '1'; b.querySelector('.ct span').textContent = 'Press again to send it to Claude';
+  setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.querySelector('.ct span').textContent = 'Finished folder, cover, captions'; } }, 3500);
 });
-$('#clForm').addEventListener('submit', e => {
-  e.preventDefault();
-  const text = $('#clText').value.trim(); if (!text || !S.path) return;
-  copyText(`About "${S.path.split('/').pop()}" at ${tc(video.currentTime || 0)}: ${text}`);
-  $('#clText').value = '';
+$('#chatList').addEventListener('click', e => {
+  const seek = e.target.closest('[data-tc]');
+  if (seek) { const t = tcSec(seek.dataset.tc); if (dur()) { video.pause(); video.currentTime = Math.min(t, dur()); showAt(video.currentTime); updateNow(); } return; }
+  const open = e.target.closest('[data-open]');
+  if (open) { location.hash = '#/v/' + encodeURIComponent(open.dataset.open); return; }
+  const a = e.target.closest('[data-act]'); if (!a) return;
+  if (a.dataset.act === 'stop') { a.disabled = true; a.textContent = 'Stopping…'; chatOp({ op: 'stop' }); }
+  else if (a.dataset.act === 'new') chatOp({ op: 'new' });
+  else if (a.dataset.act === 'desktop') chatDesktop();
+  else if (a.dataset.act === 'copylogin') copyText('claude auth login', 'Copied. Paste it into Terminal.');
 });
+async function chatDesktop() {
+  if (!S.path) return;
+  try { await api('/api/chat?' + qp(S.path), { op: 'desktop' }); toast('Opening this conversation in the Claude app…'); }
+  catch (e) { toast(e.message); }
+}
+$('#chatDesk').addEventListener('click', chatDesktop);
+$('#chatNew').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'New chat'; return chatOp({ op: 'new' }); }
+  b.dataset.armed = '1'; b.textContent = 'Start a new one?';
+  setTimeout(() => { if (b.dataset.armed) { delete b.dataset.armed; b.textContent = 'New chat'; } }, 3000);
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.path && !$('#editor').hidden) chatLoad(); });
 
 function showTab(name) {
   if (name === 'screen' && $('#screenTab').hidden) name = 'beats';
@@ -1166,7 +1401,10 @@ function showTab(name) {
   $('#notesPanel').classList.toggle('on', name === 'notes');
   $('#screenPanel').classList.toggle('on', name === 'screen');
   $('#gradePanel').classList.toggle('on', name === 'grade');
+  $('#chatPanel').classList.toggle('on', name === 'chat');
   document.querySelector('.claude').hidden = name === 'grade'; // the sliders need the room
+  $('#clMsg').hidden = name === 'chat'; // the conversation says it
+  if (name === 'chat') { C.unread = false; if (C.d) renderChat(); clearTimeout(C.t); C.t = setTimeout(chatLoad, 300); }
   if (name === 'beats') { const li = $('#beats li.on'); if (li) li.scrollIntoView({ block: 'nearest' }); }
   gradeShow(name === 'grade');
 }
@@ -1413,7 +1651,7 @@ $('#gApprove').addEventListener('click', async () => {
 $('#gReset').addEventListener('click', () => { G.settings = gDefaults(); G.dirty = true; gSync(); gStatus(); gRequestLuts(); });
 $('#gUse').addEventListener('click', () => {
   if (!G.look || !S.path) return;
-  copyText(`Use the look "${G.look.name}" (look:${G.look.slug}) on "${S.path.split('/').pop()}" and make a new version`);
+  chatSend(`Use the look "${G.look.name}" (look:${G.look.slug}) on "${S.path.split('/').pop()}" and make a new version`);
 });
 $('#gOpen').addEventListener('click', () => {
   if (!S.path) return;
