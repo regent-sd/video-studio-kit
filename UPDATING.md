@@ -110,6 +110,13 @@ From the kit folder:
 
 Newest first. Do the "After updating" steps of every version newer than theirs, oldest first. A version is the date it came out; a second one on the same day ends in `.2`, so `2026-11-29.2` is newer than `2026-11-29`.
 
+### 2026-12-18.2
+
+**What's new:**
+- **A shot past the end of its clip stops the build at once, and says which one.** A shot whose start time is past the end of its clip used to come out empty, and the build only failed at the very end, with an ffmpeg error that named no shot. It now stops at that shot: "no picture came out of <clip> from <s> s: does the shot start past the end of the clip?" (`styles/stylekit/media.py`, `run_piece`). A shot that only runs a little past the end still holds its last frame, as before.
+
+**After updating:** nothing to do.
+
 ### 2026-12-18
 
 **What's new:**

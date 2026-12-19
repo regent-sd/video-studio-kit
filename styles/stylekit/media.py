@@ -97,6 +97,10 @@ def run_piece(args, out, n=None):
         raise RuntimeError(f"{why} {name}: {r.stderr.strip()[-400:]}")
     if n is not None:
         got = frames_in(tmp)
+        if n and not got:   # nothing to hold: the shot starts past the end of the clip, or asks for a bad time
+            os.remove(tmp)
+            at = f" from {args[args.index('-ss') + 1]} s" if "-ss" in args else ""
+            raise RuntimeError(f"no picture came out of {name}{at}: does the shot start past the end of the clip?")
         if got != n:
             print(f"  ! {name}: {got} frames, wanted {n}", flush=True)
     os.replace(tmp, out)
@@ -187,7 +191,7 @@ def footage(src, t, n, box, size, look="punchy", pov=False, extra="", style="sha
               f"{(',' + extra) if extra else ''},setpts=PTS-STARTPTS,fps={FPS},format=yuv420p")
         tmp = f"{p}.{os.getpid()}-{threading.get_ident()}.part.mp4"
         run_piece(["-ss", f"{max(0.0, t):.3f}", "-t", f"{n / FPS + 1:.3f}", "-i", src, "-map", "0:v:0", "-vf", vf,
-                   "-frames:v", n] + ENC, tmp)
+                   "-frames:v", n] + ENC, tmp, n)
         # a clip that ends early: hold its last frame so the piece is still n frames
         got = frames_in(tmp)
         if got < n:
