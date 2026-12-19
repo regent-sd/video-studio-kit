@@ -9,6 +9,8 @@ import hashlib
 import json
 import os
 import subprocess
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -18,6 +20,11 @@ from . import paths
 
 W, H, FPS, SR = 1080, 1920, 30, 48000
 ENC = ["-an", "-c:v", "libx264", "-crf", "14", "-preset", "veryfast", "-pix_fmt", "yuv420p"]
+# Decode on the Mac's media engine: the same picture pixel for pixel, 2-9 times faster on 4K HEVC (measured
+# 2026-12-18). ffmpeg falls back to software by itself for anything the engine can't decode.
+HW = ["-hwaccel", "videotoolbox"]
+JOBS = 6   # pieces cut side by side: past ~6 the media engines and the disk are the limit
+DECODE_ERRORS = ("Invalid data found", "Error submitting packet", "error while decoding", "corrupt")
 
 # Colour looks. "punchy" is the Dark skin and Talking Head look; warm / neutral / cool are a brand's "grade"
 # (brand.json) and the Hands-On look: bright and airy, mids lifted, highlights kept.
@@ -50,6 +57,65 @@ def grade(look: str = "punchy", pov: bool = False, window: bool = False) -> str:
 
 def ff(args, quiet=True):
     subprocess.run(["ffmpeg", "-v", "error" if quiet else "info", "-y", "-nostdin"] + [str(a) for a in args], check=True)
+
+
+def _attempts(args, tmp, name):
+    """Run ffmpeg args into tmp, up to three times while the read comes back damaged; any other failure isn't
+    retried. Returns (result, damaged)."""
+    for attempt in range(3):
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-nostdin", *args, tmp], capture_output=True, text=True)
+        damaged = any(m in r.stderr for m in DECODE_ERRORS)
+        if not damaged:
+            break
+        print(f"  ! {name}: bad read{' (retrying)' if attempt < 2 else ''}", flush=True)
+    return r, damaged
+
+
+def run_piece(args, out, n=None):
+    """Run ffmpeg with args (no output path) into out: decoded on the media engine (first input), retried if the read
+    came back damaged, and written to a private temp name first so two jobs making one piece can't corrupt it. A clip
+    still downloading from a cloud drive can hand ffmpeg bad packets; ffmpeg carries on and freezes frames, so that
+    counts as a failure, and bytes read once are local, so the retry is clean. n: frames it should have (a shortfall is
+    reported). Returns out."""
+    out = str(out)
+    args = [str(a) for a in args]
+    first = args.index("-i") if "-i" in args else len(args)
+    hw = args if "-hwaccel" in args[:first] else HW + args
+    tmp = f"{out}.{os.getpid()}-{threading.get_ident()}.tmp{os.path.splitext(out)[1]}"
+    name = os.path.basename(args[args.index("-i") + 1]) if "-i" in args else out
+    r, damaged = _attempts(hw, tmp, name)
+    if hw is not args and ((r.returncode and not damaged) or (n and not frames_in(tmp))):
+        # the media engine doesn't take every file and filter (seen: normalize crashed ffmpeg on one HEVC encode);
+        # software decode gives the same picture, only slower
+        r, damaged = _attempts(args, tmp, name)
+        if not (r.returncode or damaged):
+            print(f"  ! {name}: the media engine failed on it, decoded in software", flush=True)
+    if r.returncode or damaged:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+        why = "couldn't cleanly read" if damaged else "ffmpeg failed on"
+        raise RuntimeError(f"{why} {name}: {r.stderr.strip()[-400:]}")
+    if n is not None:
+        got = frames_in(tmp)
+        if got != n:
+            print(f"  ! {name}: {got} frames, wanted {n}", flush=True)
+    os.replace(tmp, out)
+    return out
+
+
+def prefetch(fns, jobs=JOBS):
+    """Run zero-argument functions side by side (each starts ffmpeg, so threads are enough); re-raises the first error.
+    Builders cut every piece this way before their frame loop."""
+    fns = list(fns)
+    if fns:
+        with ThreadPoolExecutor(min(jobs, len(fns))) as ex:
+            list(ex.map(lambda f: f(), fns))
+
+
+def frames_in(path) -> int:
+    r = subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries",
+                        "stream=nb_read_frames", "-of", "csv=p=0", str(path)], capture_output=True, text=True)
+    return int((r.stdout.split() or ["0"])[0] or 0)
 
 
 def even(x) -> int:
@@ -119,12 +185,11 @@ def footage(src, t, n, box, size, look="punchy", pov=False, extra="", style="sha
         g = grade(look, pov)
         vf = (f"crop={box[2]}:{box[3]}:{box[0]}:{box[1]},scale={size[0]}:{size[1]}:flags=lanczos,{g}"
               f"{(',' + extra) if extra else ''},setpts=PTS-STARTPTS,fps={FPS},format=yuv420p")
-        tmp = str(p) + ".tmp.mp4"
-        ff(["-ss", f"{max(0.0, t):.3f}", "-t", f"{n / FPS + 1:.3f}", "-i", src, "-map", "0:v:0", "-vf", vf,
-            "-frames:v", n] + ENC + [tmp])
+        tmp = f"{p}.{os.getpid()}-{threading.get_ident()}.part.mp4"
+        run_piece(["-ss", f"{max(0.0, t):.3f}", "-t", f"{n / FPS + 1:.3f}", "-i", src, "-map", "0:v:0", "-vf", vf,
+                   "-frames:v", n] + ENC, tmp)
         # a clip that ends early: hold its last frame so the piece is still n frames
-        got = int(subprocess.run(["ffprobe", "-v", "error", "-count_frames", "-select_streams", "v:0", "-show_entries",
-                                  "stream=nb_read_frames", "-of", "csv=p=0", tmp], capture_output=True, text=True).stdout.strip() or 0)
+        got = frames_in(tmp)
         if got < n:
             ff(["-i", tmp, "-vf", f"tpad=stop_mode=clone:stop={n - got}", "-frames:v", n] + ENC + [tmp + ".pad.mp4"])
             os.replace(tmp + ".pad.mp4", tmp)
@@ -142,7 +207,7 @@ def still(src, t, box=None, size=(W, H), look="punchy", pov=False, style="shared
     box = box or crop_box(src, aspect=size[0] / size[1])
     p = paths.cache_dir(style) / (key("still2", str(src), round(t, 3), box, size, look, pov) + ".png")
     if not p.exists():
-        ff(["-ss", f"{max(0.0, t):.3f}", "-i", src, "-frames:v", 1, "-vf",
+        ff([*HW, "-ss", f"{max(0.0, t):.3f}", "-i", src, "-frames:v", 1, "-vf",
             f"crop={box[2]}:{box[3]}:{box[0]}:{box[1]},scale={size[0]}:{size[1]}:flags=lanczos,{grade(look, pov)}", p])
     return Image.open(p).convert("RGB")
 
@@ -151,7 +216,7 @@ def raw_frame(src, t, max_w=640) -> Image.Image:
     """An ungraded frame, scaled down (for finding the subject)."""
     p = paths.cache_dir() / (key("raw1", str(src), round(t, 2), max_w) + ".png")
     if not p.exists():
-        ff(["-ss", f"{max(0.0, t):.3f}", "-i", src, "-frames:v", 1, "-vf", f"scale='min({max_w},iw)':-2", p])
+        ff([*HW, "-ss", f"{max(0.0, t):.3f}", "-i", src, "-frames:v", 1, "-vf", f"scale='min({max_w},iw)':-2", p])
     return Image.open(p).convert("RGB")
 
 
@@ -231,11 +296,19 @@ def person_mask(im: Image.Image, tag: str) -> Image.Image | None:
     return Image.open(out).convert("L").resize(im.size)
 
 
+_SUBJECT_LOCK = threading.Lock()
+
+
 def subject(src, t=None) -> dict:
     """Where the person is in a clip, in source pixels: cx (the head's centre), the highest the head goes (top),
     the body's centre (cy) and whether one was found. Looks at three frames (a fifth, half and four fifths of the
     way in) with Apple Vision, so one crop holds for the whole clip; cached. With no person (hands, a product,
     a screen), the frame centre. t is accepted for older callers and ignored."""
+    with _SUBJECT_LOCK:   # layers are prepared side by side: one look and one cache write at a time (cached per clip)
+        return _subject(src)
+
+
+def _subject(src) -> dict:
     sw, sh = probe_wh(src)
     dur = probe(src)["duration"] or 1.0
     cf = paths.cache_dir() / "subjects.json"
@@ -271,7 +344,9 @@ def subject(src, t=None) -> dict:
         res = dict(cx=float(np.median(cxs)), cy=float(np.median(cys)), top=float(min(tops)), found=True)
     known[k] = res
     try:
-        cf.write_text(json.dumps(known))
+        tmp = cf.with_name(f"{cf.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(known))
+        os.replace(tmp, cf)
     except OSError:
         pass
     return res

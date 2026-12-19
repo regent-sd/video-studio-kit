@@ -110,6 +110,17 @@ From the kit folder:
 
 Newest first. Do the "After updating" steps of every version newer than theirs, oldest first. A version is the date it came out; a second one on the same day ends in `.2`, so `2026-11-29.2` is newer than `2026-11-29`.
 
+### 2026-12-18
+
+**What's new:**
+- **Faster renders.** Footage pieces are cut side by side and decoded on the Mac's media engine (the same picture pixel for pixel, 2 to 9 times faster on 4K HEVC). A Hands-On test reel built in 10.5 s instead of 16.7 s with the same frames. When the media engine can't take a file, the piece is decoded in software instead.
+- **No frozen frames from cloud drives.** A clip still downloading from a cloud drive can hand ffmpeg damaged data mid-read; it used to carry on and keep frozen or skipped frames. Those reads are now retried, and a piece that stays damaged stops the build with a clear message (`styles/stylekit/media.py`, `run_piece`).
+- **Checkers for picking shots and cuts** (`library/`): `shots.py` (blur, camera jerks, whip pans, dark or blown stretches; the steadiest B-roll window), `cuts.py` (every voice cut in a real pause, a word's last consonant included) and `preflight.py` (both, over a whole Hands-On spec). `CLAUDE.md` now says to run them before a full render.
+- **Auto balance** (`grade/auto.py`): any saved look with each shot white-balanced from its own neutral surfaces and exposed to a common middle, for mixed light and cutting between cameras. `"grade": "auto:<look>"` in a Hands-On spec.
+- **Grade fixes**: LUT files are written whole before anything reads them (builders preparing pieces side by side could read a half-written one), and the Grade page's frame grabs decode on the media engine.
+
+**After updating:** nothing to do. Restart the review server if it's running, so the Grade page picks up the faster frame grabs.
+
 ### 2026-11-29.2
 
 **What's new:**

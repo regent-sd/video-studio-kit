@@ -439,11 +439,17 @@ def lut_file(settings=None, inp="rec709", trims=None, camera=None, neutral=False
     f = CACHE / "luts" / f"{inp}-{h}.cube"
     if not f.exists():
         f.parent.mkdir(parents=True, exist_ok=True)
-        write_cube(f, build_lut(settings, inp, trims, camera, neutral), f"Video Studio {inp}")
+        tmp = f.with_name(f"{f.stem}.{uuid.uuid4().hex[:6]}.tmp")   # atomic: parallel extractions read whole LUTs only
+        write_cube(tmp, build_lut(settings, inp, trims, camera, neutral), f"Video Studio {inp}")
+        os.replace(tmp, f)
     return f
 
 
 # ---------------------------------------------------------------- clips
+
+# media-engine decode: byte-identical frames, 4-9x faster one-frame grabs on 4K HEVC (measured 2026-12-18);
+# ffmpeg falls back to software by itself for anything it can't decode
+HW = ["-hwaccel", "videotoolbox"]
 
 def probe(path):
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
@@ -563,7 +569,7 @@ def frame(path, t, width, info=None, inp=None):
         f.parent.mkdir(parents=True, exist_ok=True)
         vf = (f"scale={w}:{h}:in_color_matrix={m}:in_range={rng}:flags=bicubic+accurate_rnd+full_chroma_int,"
               "format=rgb48le")
-        r = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", str(path), "-frames:v", "1",
+        r = subprocess.run(["ffmpeg", "-v", "error", *HW, "-ss", f"{t:.3f}", "-i", str(path), "-frames:v", "1",
                             "-vf", vf, "-f", "rawvideo", "-"], capture_output=True, timeout=180)
         if r.returncode or len(r.stdout) != w * h * 6:
             err = r.stderr.decode(errors="replace").strip().splitlines()
@@ -581,7 +587,9 @@ def ffmpeg_filter(lut_path, info, inp, ten_bit=False):
     safe = CACHE / "luts" / f"use-{hashlib.sha1(str(lut_path).encode()).hexdigest()[:12]}.cube"
     if not safe.exists() or safe.stat().st_mtime < Path(lut_path).stat().st_mtime:
         safe.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(lut_path, safe)
+        tmp = safe.with_name(f"{safe.stem}.{uuid.uuid4().hex[:6]}.tmp")
+        shutil.copyfile(lut_path, tmp)
+        os.replace(tmp, safe)
     # the filter string needs a path with no spaces, colons or quotes
     if re.search(r"[\s:'\\,;\[\]]", str(safe)):
         raise RuntimeError(f"grade_cache_dir ({CACHE}) has a space or colon in it, which ffmpeg's filter can't take: "
@@ -616,7 +624,7 @@ def render(clip, out, settings=None, inp=None, trims=None, camera=None, start=No
     out = Path(out)
     out.parent.mkdir(parents=True, exist_ok=True)
     tmp = out.with_name(f".{out.stem}.{uuid.uuid4().hex[:6]}{out.suffix}")
-    cmd = ["ffmpeg", "-v", "error", "-y"]
+    cmd = ["ffmpeg", "-v", "error", "-y", *HW]
     if start:
         cmd += ["-ss", f"{float(start):.3f}"]
     cmd += ["-i", str(clip)]

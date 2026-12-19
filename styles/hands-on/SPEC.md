@@ -16,8 +16,8 @@ A spec is one JSON file per reel. The spec *is* the edit: build it again any tim
 | `notes` | Free text: what the reel is, what was decided. Not used by the builder. |
 | `shoot` | The video project: `"2026-03-14 Kitchen Remodel"`, a path, or just a title (`"Demo Shoot"` finds the newest project with that title). Clips are looked for in its footage, then in every `Footage/` folder. |
 | `brand` | `brands/<slug>`: colours, fonts, logo, end line and grade. Default: the default brand. |
-| `sources` | `{alias: {"path": ..., "camera": "cam" or "pov", "grade": ...}}`. `path` is a clip's file name, or a path inside the content folder (`"Footage/2026/2026-03-14/POV/hands.mp4"`). `camera: "pov"` is a head-mounted or glasses camera (gentler sharpening). `grade`: `"window"` (bright window behind: highlights roll off), `"none"`, another look (`warm`, `neutral`, `cool`, `punchy`), or `"look:<name>"` for a look saved on the Grade page. |
-| `grade` | `"look:<name>"`: a look saved on the Grade page (`grade/README.md`) for every source that doesn't name its own grade, with each clip's camera conversion and trim. |
+| `sources` | `{alias: {"path": ..., "camera": "cam" or "pov", "grade": ...}}`. `path` is a clip's file name, or a path inside the content folder (`"Footage/2026/2026-03-14/POV/hands.mp4"`). `camera: "pov"` is a head-mounted or glasses camera (gentler sharpening). `grade`: `"window"` (bright window behind: highlights roll off), `"none"`, another look (`warm`, `neutral`, `cool`, `punchy`), `"look:<name>"` for a look saved on the Grade page, or `"auto:<name>"` for that look with each shot balanced from its own neutral surfaces (`grade/auto.py`). |
+| `grade` | `"look:<name>"`: a look saved on the Grade page (`grade/README.md`) for every source that doesn't name its own grade, with each clip's camera conversion and trim. `"auto:<name>"`: the same look, balanced shot by shot. |
 | `source` | One clip for every segment, instead of `sources`. |
 | `caption_style` | `"block"` (words on a block of the brand's background colour) or `"plain"` (white with a soft shadow). Default: the brand's `captions.on_footage`. |
 | `music_file` | A track you picked for this video: a file in the music library (`studio.json` → `music_library`) or a path. `"track.wav@12.5"` starts 12.5 s in. A list plays the tracks in order (for long videos); only the last is cut. No `music_file`, no music. |
@@ -67,6 +67,8 @@ Each segment is one shot, in reel order.
 ## Rules the builder keeps
 
 - Every shot is a whole number of frames and the timeline moves on by exactly that, so long edits never drift out of sync.
+- Shots are cut side by side, decoded on the Mac's media engine (software when it can't), and a read that comes back damaged (a clip still downloading from a cloud drive) is retried, never kept with frozen frames (`styles/stylekit/media.py`, `run_piece`).
+- Before a full render, `library/preflight.py <spec>` checks every shot (blur, jerks, whip pans, dark or blown) and every voice cut (in a real pause, no word cut short).
 - Shots are joined with the concat filter (copy-joining scrambles timestamps).
 - Sound runs that carry straight on across a picture cut play as one take; neighbours crossfade over 0.1 s at each cut.
 - Exports stay under about 28 MB (6 Mbps or less), so they can be sent to a phone.

@@ -15,6 +15,9 @@ This folder also holds **where things live** (the homes), the **build records** 
 | `finish.py` | Puts a finished file in its project (never over an existing one), writes its sound and effects maps from the build record, then runs `usage.py` and `footage.py index` |
 | `latest.py` | Keeps each video's newest version in `Latest/` and the ones before it in `Older Versions/`, and as many as `keep_versions` says (older ones go to the Trash); `place` puts a new version in |
 | `move_to_homes.py` | Moves a content folder from the old one-folder-per-shoot layout into the homes (`plan`, `apply`, `verify`, `undo`). Nothing is deleted. |
+| `shots.py` | Shot checker: `check CLIP a b` says OK or names the blur, camera jerks, whip pans, dark or blown stretches in a shot (exit 1 on problems); `best CLIP a b LEN` gives the steadiest, sharpest windows for B-roll; `scan CLIP` maps a whole clip. Limits: an empty, low-detail frame reads as blur; walking forward and zooming aren't seen; on a tripod a big object crossing the lens reads as a whip. |
+| `cuts.py` | Cut checker: `snap CLIP T --side out\|in` moves a planned voice cut into a real pause, judged from the sound (a word ending in a stop, like "dropped", keeps its release); `pauses CLIP a b`; `check CLIP a b …` checks each kept piece's edges (`--hear` adds a Whisper second opinion). Transcripts' word times drift, so the sound decides. |
+| `preflight.py` | `preflight.py SPEC`: every shot of a Hands-On spec through `shots.py` and every real voice cut through `cuts.py`, side by side, listing only what to look at. Run it before a full render. |
 
 ## Where things live: the homes
 

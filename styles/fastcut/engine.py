@@ -427,6 +427,8 @@ class Reel:
 
     # ------------------------------------------------------------ render and sound
     def _encode_frames(self, vpath):
+        # every scene's footage cut side by side first (media.prefetch); the frame loop then only reads cached pieces
+        media.prefetch(lambda s=s: [r.close() for r in self.open_layers(s).values()] for s in self.scenes)
         enc = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
                                 "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-crf", "14", "-preset", "medium",
                                 "-pix_fmt", "yuv420p", str(vpath)], stdin=subprocess.PIPE)

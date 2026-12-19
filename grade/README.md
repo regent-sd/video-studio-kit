@@ -89,6 +89,7 @@ The fitted looks make a builder's colour usable on any camera, log footage inclu
 ## Builders
 
 - `styles/hands-on/build_reel.py` (Hands-On Classic): a source's `"grade": "look:<name>"` uses a saved look, with each clip's camera conversion and trim.
+- **Auto balance** (`auto.py`): `"grade": "auto:<name>"` (Hands-On, on a source or as the spec's grade), or `auto.filter_at(clip, t, look=...)` in any builder, puts the look on with each 20 s stretch of each clip white-balanced from its own neutral surfaces (counters, cups, walls; never skin or food), 60% of the way, and exposed to a common middle grey. Use it for mixed light and for cutting between cameras. It replaces the look's camera trims (the balance does that job). A 10-bit DJI file can be D-Log M or 10-bit Normal and nothing in the file says which, so pass `inp="rec709"` or `"dlogm"` for that shoot. `.venv/bin/python grade/auto.py sheet CLIP@t … --look NAME` shows before and after.
 - Anything else: `engine.look_filter(name, clip)` gives the ffmpeg filter chain for one clip (camera conversion and trim included, Rec.709 `yuv420p` out). Put it first in the clip's filters, on the clip as filmed. The Talking Head and Fast Cut builders don't take looks yet; they'd need the same few lines.
 
 The builders' own grade names (`warm`, `neutral`, `cool`, `punchy`) work as before.

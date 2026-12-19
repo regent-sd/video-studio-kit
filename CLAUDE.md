@@ -24,7 +24,7 @@ A video-editing studio run by Claude Code. The owner films; Claude logs the foot
 | `STYLES.md`, `styles/` | The named styles (Fast Cut with Dark and Brand skins, Talking Head Classic, Hands-On Classic) and their builders |
 | `effects/`, `.claude/skills/<effect>/` | 40+ named visual effects, each with a slash command; `/effects` lists them |
 | `sound/` | The sound-effects pass every video gets, and sound maps |
-| `library/` | Where footage and videos live (`homes.py`), the Footage Log (a card and transcript for every raw clip), the video tracker, build records, the finishing step, version keeping (`latest.py`) and the move from the older layout (`move_to_homes.py`) |
+| `library/` | Where footage and videos live (`homes.py`), the Footage Log (a card and transcript for every raw clip), the video tracker, build records, the finishing step, version keeping (`latest.py`) and the move from the older layout (`move_to_homes.py`). Three checkers: `shots.py` (blur, camera jerks, whip pans, dark or blown stretches in a shot; `best` picks the steadiest B-roll window), `cuts.py` (lands every voice cut in a real pause, a word's last consonant included) and `preflight.py` (both, over a whole Hands-On spec) |
 | `review/` | Video Review (notes at exact moments), the Studio page (the front door) and the Footage Log pages |
 | `assets/` | The Asset Library: a searchable, tagged catalog of the owner's photos, logos and print pieces |
 | `walkthrough/` | Narrated product walkthrough videos: script, voiceover, scripted screen recording, film; plus a Remotion product-reel template |
@@ -64,7 +64,7 @@ Footage and videos live in one or more **homes** inside the content folder (`lib
 
 There's no default style. When the owner asks for a new video or a re-edit without naming a style, ask which one first, with a one-line description of each from `STYLES.md`. When they name one, use it.
 
-**Building one:** follow "How to make one (for Claude)" in `STYLES.md` and the style's README: plan it with the owner, check `--sheet` (one frame per scene) before the full render, run the sound-effects pass, put it in the project's `Style Tests/` with `finish.py`, then open it in Video Review. Builders never overwrite a file and keep a build record so the maps and tracker fill themselves. Look at the frames you made (contact sheets, `--sheet` output) before handing anything over.
+**Building one:** follow "How to make one (for Claude)" in `STYLES.md` and the style's README: plan it with the owner, check `--sheet` (one frame per scene) before the full render, run the sound-effects pass, put it in the project's `Style Tests/` with `finish.py`, then open it in Video Review. Builders never overwrite a file and keep a build record so the maps and tracker fill themselves. Before a full render, check the shots and voice cuts: `library/preflight.py SPEC` for a Hands-On spec, `library/shots.py check` and `library/cuts.py check` shot by shot for the others; a flag is a prompt to look, not a verdict. Look at the frames you made (contact sheets, `--sheet` output) before handing anything over.
 
 **Product walkthroughs** (narrated how-to videos of the owner's own app): `walkthrough/README.md`, or `/walkthrough-video`. Record only a local or test copy of the app with fake data.
 

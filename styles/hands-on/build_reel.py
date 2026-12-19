@@ -67,11 +67,18 @@ def look_grade(name, clip):
     return grade_engine.look_filter(name, clip)
 
 
-def grade_for(spec_brand, src, default=None):
-    """The brand's look (brand.json "grade": warm, neutral or cool) for this source, or a saved look
-    ("look:<name>", on the source or as the spec's default grade)."""
+def grade_for(spec_brand, src, default=None, t=0.0):
+    """The brand's look (brand.json "grade": warm, neutral or cool) for this source, a saved look ("look:<name>", on
+    the source or as the spec's default grade), or a saved look with each shot balanced from its own neutral surfaces
+    ("auto:<name>", grade/auto.py, judged on the 20 s stretch of the clip that t falls in)."""
     look = spec_brand.b.get("grade", "warm")
-    g = src.get("grade") or (default if str(default or "").startswith("look:") else None)
+    g = src.get("grade") or (default if str(default or "").startswith(("look:", "auto:")) else None)
+    if str(g or "").startswith("auto:"):
+        kit = str(HERE.parent.parent)
+        if os.path.join(kit, "grade") not in sys.path:
+            sys.path.insert(0, os.path.join(kit, "grade"))
+        import auto
+        return auto.filter_at(src["path"], t, g[5:].strip())
     if str(g or "").startswith("look:"):
         return look_grade(g[5:].strip(), src["path"])
     if g == "none":
@@ -178,6 +185,7 @@ def main(spec_path, out=None, shoot_override=None, music=None):
     top_mask(mask)
 
     parts, clips, events, voice_windows, used, t = [], [], [], [], [], 0.0
+    jobs = []   # every shot's ffmpeg run, made side by side after the loop (media.prefetch)
     reel_words = []
     for i, seg in enumerate(spec["segments"]):
         src = sources[seg.get("src", "source")]
@@ -197,7 +205,7 @@ def main(spec_path, out=None, shoot_override=None, music=None):
         hold = seg.get("hold", 0)
         n = int(round((span / speed + hold) * FPS))      # whole frames, so the timeline never drifts
         dur = n / FPS - hold
-        grade = grade_for(br, src, spec.get("grade"))
+        grade = grade_for(br, src, spec.get("grade"), seg["a"])
         retime = f",setpts=(PTS-STARTPTS)/{speed}" if speed != 1 else ""
         tail = f",tpad=stop_mode=clone:stop_duration={hold + 1}" if hold else ",tpad=stop_mode=clone:stop_duration=1"
         cmd = ["-ss", f"{seg['a']}", "-t", f"{span + 0.5}", "-i", src["path"]]
@@ -244,8 +252,9 @@ def main(spec_path, out=None, shoot_override=None, music=None):
             used.append((audio_src["path"], audio_t, audio_t + dur * aspeed))
         vf = vf[:-3] + ",setpts=PTS-STARTPTS,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709[v]"
         part = tmp / f"seg{i:02d}.mp4"
-        run(cmd + ["-filter_complex", vf, "-map", "[v]", "-an", "-frames:v", n,
-                   "-c:v", "libx264", "-preset", "fast", "-crf", "16", "-pix_fmt", "yuv420p", part])
+        jobs.append(lambda c=cmd + ["-filter_complex", vf, "-map", "[v]", "-an", "-frames:v", n, "-c:v", "libx264",
+                                    "-preset", "fast", "-crf", "16", "-pix_fmt", "yuv420p"], p=part, k=n:
+                    media.run_piece(c, p, k))
         parts.append(str(part))
         seg_end = n / FPS
         cap_pos = {"y": seg["caption_y"]} if "caption_y" in seg else {}
@@ -259,6 +268,7 @@ def main(spec_path, out=None, shoot_override=None, music=None):
             events.append(dict(fx, start=t + fx.get("start", 0), end=t + (fx["end"] if fx.get("end") is not None else seg_end)))
         t += seg_end
 
+    media.prefetch(jobs)
     for fx in spec.get("fx", []):
         s = fx["start"] if fx["start"] >= 0 else t + fx["start"]
         e = fx.get("end")
